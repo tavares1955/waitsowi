@@ -1,0 +1,26 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+docs/
+
+# Virtual environments
+.venv/
+
+# diversos
+.gitignore
+*.tar.gz
+*.bin
+SHA256UMS
+.build-waitsowi/
+
+# Ferramentas de desenvolvimento
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/

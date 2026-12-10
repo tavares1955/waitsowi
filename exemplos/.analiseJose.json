@@ -1,0 +1,117 @@
+{
+  "format": "waitsowi.diagram",
+  "version": 2,
+  "blocks": [
+    {
+      "id": "60e241b4f4bc4850957826b42cb8ab1d",
+      "kind": "Lê HDF5",
+      "x": 30.0,
+      "y": 30.0,
+      "params": {
+        "arquivo": "/home/tavares/meus_projetos_dev/dados_peixes/TXT/TXT/201004171305L_AMN_0010_Rham_0_13.h5"
+      },
+      "inputs": 0,
+      "has_output": true
+    },
+    {
+      "id": "f27f019080a24549b6063fee1f329f66",
+      "kind": "Janelamento",
+      "x": 448.0,
+      "y": 31.0,
+      "params": {
+        "tipo_janela": "hann",
+        "normalizacao": "nenhuma",
+        "periodica": 1,
+        "beta": 6.0,
+        "alpha": 0.25,
+        "sigma_relativo": 0.15,
+        "atenuacao_db": 80.0,
+        "nw": 2.5
+      },
+      "inputs": 1,
+      "has_output": true
+    },
+    {
+      "id": "3e314f9720924dee8b4c32752f1ac27d",
+      "kind": "FFT",
+      "x": 651.0,
+      "y": 193.0,
+      "params": {},
+      "inputs": 1,
+      "has_output": true
+    },
+    {
+      "id": "b2c492133fc747b4aa18a86e4177138b",
+      "kind": "Visualizador",
+      "x": 864.0,
+      "y": 58.0,
+      "params": {
+        "modo": "grafico"
+      },
+      "inputs": 1,
+      "has_output": false
+    },
+    {
+      "id": "bf2e8e2bbcd64539b559a5f3495e04ec",
+      "kind": "Média zero",
+      "x": 231.0,
+      "y": 131.0,
+      "params": {},
+      "inputs": 1,
+      "has_output": true
+    },
+    {
+      "id": "88c01bba5bab4702abd700d15291c8d1",
+      "kind": "Visualizador",
+      "x": 478.0,
+      "y": 401.0,
+      "params": {
+        "modo": "grafico"
+      },
+      "inputs": 1,
+      "has_output": false
+    }
+  ],
+  "connections": [
+    {
+      "id": "30d27339ada046578a2ea2e744759b89",
+      "source": "f27f019080a24549b6063fee1f329f66",
+      "target": "3e314f9720924dee8b4c32752f1ac27d",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "b3334d0e68684f04b161357e3f366358",
+      "source": "3e314f9720924dee8b4c32752f1ac27d",
+      "target": "b2c492133fc747b4aa18a86e4177138b",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "acbd24158b4a4ade89c027f8590ee42d",
+      "source": "60e241b4f4bc4850957826b42cb8ab1d",
+      "target": "bf2e8e2bbcd64539b559a5f3495e04ec",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "0cfaed920d19481db85845d4996e4e2a",
+      "source": "bf2e8e2bbcd64539b559a5f3495e04ec",
+      "target": "f27f019080a24549b6063fee1f329f66",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "75f03eef5a5b4d6e879e580d32c12eb8",
+      "source": "bf2e8e2bbcd64539b559a5f3495e04ec",
+      "target": "88c01bba5bab4702abd700d15291c8d1",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    }
+  ]
+}

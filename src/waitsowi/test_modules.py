@@ -1,0 +1,40 @@
+import unittest
+import numpy as np
+from model import Graph
+from signal1d import Signal1D
+from signal2d import Signal2D
+from plugins._wavelet import cwt
+from i18n import LocalizedError
+
+class Tests(unittest.TestCase):
+    def test_chain(self) -> None:
+        g = Graph()
+        a,b,c = [g.add(k,0,0) for k in ('Gerador senoidal','Ganho','Visualizador')]
+        g.connect(a.id,b.id,0); g.connect(b.id,c.id,0)
+        out: list[Signal1D] = []
+        g.execute(a.id, lambda s,m: out.append(s))
+        np.testing.assert_allclose(out[0].valores,2*np.sin(2*np.pi*10*np.arange(1000)/1000),atol=1e-12)
+    def test_two_inputs(self) -> None:
+        g=Graph()
+        a,b,c,d=[g.add(k,0,0) for k in ('Gerador senoidal','Gerador senoidal','Somador','Visualizador')]
+        g.connect(a.id,c.id,0); g.connect(b.id,c.id,1); g.connect(c.id,d.id,0)
+        out: list[Signal1D]=[]
+        g.execute(a.id,lambda s,m:out.append(s)); self.assertEqual(len(out),0)
+        g.execute(b.id,lambda s,m:out.append(s)); self.assertEqual(len(out),1)
+    def test_cycle(self) -> None:
+        g=Graph(); a=g.add('Ganho',0,0); b=g.add('Offset',0,0)
+        g.connect(a.id,b.id,0)
+        with self.assertRaises(LocalizedError): g.connect(b.id,a.id,0)
+    def test_catalog(self) -> None:
+        from model import CATALOG
+        g=Graph(); src=Signal1D(valores=np.sin(np.arange(1000)*.1))
+        for k,n in CATALOG.items():
+            if k.startswith('Entrada') or k in ('Lê HDF5', 'Salva HDF5'): continue
+            b=g.add(k,0,0)
+            entrada = cwt(src,10,250,32,1.5,1.) if k in ('Potência wavelet','Reconstrói wavelet','Visualiza escalograma') else src
+            result=b.funcao_executiva(*([entrada]*n),viewer=lambda s:None)
+            if k=='Wavelet CWT': self.assertIsInstance(result,Signal2D)
+            elif not b.has_output: self.assertIsNone(result)
+            else: self.assertIsInstance(result,Signal1D)
+
+if __name__=='__main__': unittest.main()

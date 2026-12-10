@@ -1,0 +1,20 @@
+Este documento descreve a estrutura de dados Signal1D.
+A Signal1D contém as informaões que descrevem um sinal temporal unidimensional. Normalmente são sinais originados de coletas em tempo real atrevés de sensores específicos.
+Os seguintes campos são disponíveis neste tipo de dado:
+
+
+valores : array de valores em ponto flutuante, correspondentes aos valores lidos pelos conversores AD.
+resolucao: numero de bits de resolução do conversor A/D - inteiro
+intervalo: intervalo de amostragem, em segundos, ponto flutuante
+inclinacao: float - fator "a" para  conversao tensão/variavel a ser medida . Correlação linear,  y = ax +b  a= inclinacao   b = offset
+offset: float - fator "b" para conversão tensão/variavel a ser medida
+unidade: string. Identificação da variável sendo medida
+data_aquisicao: date , no formato dd/mm/aa
+local_aquisicao: string livre
+identificacao: string. Identificador do sinal 
+pesquisador: string . Responsável pela coleta do sinal
+campo1:  string - livre
+campo2: string - livre
+campo3: string - livre 
+
+
