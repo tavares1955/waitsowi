@@ -44,7 +44,7 @@ uv sync --locked
 ## Running
 
 ```bash
-uv run waitsowi
+uv run main.py
 ```
 
 ## Scientific Applications
@@ -88,37 +88,9 @@ Please refer to CONTRIBUTING.md before submitting changes.
 See the LICENSE file for licensing information.
 
 
+## Documentation
 
-## Waitsowi 0.2.0 — Module library / Biblioteca de módulos
-
-A biblioteca lateral agora possui categorias expansíveis e pesquisa instantânea
-por nome, categoria, nome do arquivo e palavras-chave (português e inglês,
-sem distinção de acentos). Duplo clique ou Enter insere o módulo selecionado.
-O menu superior **Módulos** oferece as mesmas categorias e permite ocultar ou
-mostrar a biblioteca. O botão direito em uma área vazia do diagrama abre um
-menu de inserção; o bloco é colocado na posição do cursor quando há espaço.
-Durante uma conexão ou sobre um elemento, o botão direito mantém o cancelamento
-anterior. Esc também cancela. Nenhum identificador de plugin ou formato JSON
-foi alterado.
-
-Para categorizar um novo plugin, declare na classe `Plugin`:
-
-```python
-category: ClassVar[str] = 'Análise espectral'
-keywords: ClassVar[tuple[str, ...]] = ('spectrum', 'frequência')
-```
-
-Importe `ClassVar` de `typing`. Plugins sem categoria aparecem em
-**Não classificados**. Traduções de novos nomes e categorias ficam em `i18n.py`.
-A descoberta automática atualiza a árvore e os menus.
-
-Execute na raiz do projeto:
-
-```bash
-uv sync --locked
-uv run python src/waitsowi/main.py
-uv run python src/waitsowi/main.py --version
-bash src/waitsowi/gera_appimage.sh
-```
-
-Testes do catálogo: `cd src/waitsowi && uv run python -m unittest test_library_catalog -v`.
+- [Software Architecture](ARCHITECTURE.md)
+- [Plugin Development API](PLUGIN_API.md)
+- [Data Formats and Interoperability](DATA_FORMAT.md)
+- [Contribution Guidelines](CONTRIBUTING.md)

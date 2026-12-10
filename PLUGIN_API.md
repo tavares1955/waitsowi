@@ -1,0 +1,135 @@
+# Waitsowi Plugin API
+
+**Software version:** 0.2.0  
+**Status:** source-based reference for the public `main` branch inspected on 2026-12-10; API is evolving.
+
+## 1. Location and discovery
+
+Place a trusted Python module in `src/waitsowi/plugins/`. Files beginning with `_` are excluded from discovery and may hold shared helpers. Each discoverable file exports a concrete class named `Plugin`, derived from `module_api.ModuleBase`. No manual menu registration is needed. Imports follow the existing script-based layout (`from signal1d import Signal1D`, for example).
+
+## 2. Class contract
+
+| Attribute | Type | Meaning |
+|---|---|---|
+| `kind` | str | Unique, nonempty persistent identifier; never use the reserved `Nenhum processamento` |
+| `category` | str | Library group; defaults to `Não classificados` |
+| `keywords` | tuple[str, ...] | Optional search aliases |
+| `inputs` | int | Number of inputs, from 0 to 20; default 1 |
+| `has_output` | bool | Whether the block has an output; default True |
+| `defaults` | dict[str, int \| float \| str] | Default configuration; default empty dict |
+
+Use `ClassVar` for class metadata. Boolean values, lists, nested dictionaries and non-finite floating-point defaults are not accepted by the current registry. The plugin constructor receives the block's parameter dictionary and stores it as `self.params`. Do not change shared class defaults during execution.
+
+`module_api.py` defines these type aliases:
+
+| Alias | Meaning |
+|---|---|
+| `Signal` | Signal1D or Signal2D |
+| `Value` | int, float or str |
+| `Params` | dictionary with string keys and Value values |
+| `Dialog` | callable receiving title and Params, returning Params or None |
+| `DisplayData` | Signal or PulseStats |
+| `Viewer` | callable receiving DisplayData and returning None |
+
+## 3. Execution and configuration
+
+The abstract execution method is:
+
+```python
+def funcao_executiva(self, entrada: Signal | None = None,
+                     *outras: Signal,
+                     viewer: Viewer | None = None) -> Signal | None:
+    ...
+```
+
+Sources declare zero inputs; they generate data when explicitly executed. A unary processor receives its input in `entrada`; a multi-input processor receives later ports in `outras`, in input-index order. Return a signal to propagate data through the output. Returning None produces no downstream data. A sink can display data via the optional viewer callback or write a file; declare no output if it should terminate the branch.
+
+The inherited `config(dialog)` calls the dialog using a copy of the parameters. Cancellation returns False; acceptance updates the dictionary and returns True. Override this method for specialized configuration or validation, preserving its Boolean return contract. Validate parameters again at execution time because they can originate from saved diagrams.
+
+## 4. Worked example: calibrated offset plugin
+
+The following proposed new plugin adds a constant to calibrated values. It is a documentation example, not an existing built-in or a runtime-tested addition. Save as `plugins/example_calibrated_offset.py`.
+
+```python
+from dataclasses import replace
+from typing import ClassVar
+import math
+
+from i18n import LocalizedError
+from module_api import ModuleBase, Params, Signal, Viewer, samples
+from signal1d import Signal1D
+
+
+class Plugin(ModuleBase):
+    kind: ClassVar[str] = 'Deslocamento calibrado (exemplo)'
+    category: ClassVar[str] = 'Pré-processamento'
+    keywords: ClassVar[tuple[str, ...]] = ('offset', 'calibration')
+    inputs: ClassVar[int] = 1
+    has_output: ClassVar[bool] = True
+    defaults: ClassVar[Params] = {'delta': 0.0}
+
+    def funcao_executiva(
+        self, entrada: Signal | None = None,
+        *outras: Signal, viewer: Viewer | None = None,
+    ) -> Signal1D:
+        if not isinstance(entrada, Signal1D):
+            raise LocalizedError('Sinal de entrada ausente ou vazio.')
+        delta = float(self.params['delta'])
+        if not math.isfinite(delta):
+            raise LocalizedError('Deslocamento deve ser finito.')
+        values = samples(entrada) + delta
+        return replace(entrada, valores=values,
+                       inclinacao=1.0, offset=0.0)
+```
+
+Add the new kind, parameter label and error to the existing translation mechanism in `i18n.py`. Suggested English text: `Calibrated offset (example)`, `Offset increment`, `Offset must be finite`. Inspect existing entries before adding translations; no dictionary layout is prescribed here.
+
+The example deliberately resets calibration after computing calibrated values. Otherwise, a downstream call to `valores_calibrados` could apply the original calibration a second time. The output unit and axis remain unchanged.
+
+## 5. Numerical helpers and data contracts
+
+`module_api.samples(entrada, temporal=False)` requires a nonempty Signal1D and returns calibrated samples. Setting `temporal=True` also requires `dominio == 'tempo'`. It does not by itself guarantee finite sample values.
+
+`second_samples(entrada, outras)` expects exactly one additional Signal1D with matching length, unit, domain and spacing (relative tolerance 1e-9, absolute tolerance zero). It returns its calibrated values. Validate the first signal before calling it. Equal sampling intervals do not establish experimental synchronization.
+
+Use `dataclasses.replace` to preserve relevant metadata when producing derived data. Never modify shared arrays in place. Signal2D arrays can be read-only. When changing domain, spacing or physical units, explicitly update metadata and document the mathematical convention. See [DATA_FORMAT.md](DATA_FORMAT.md).
+
+## 6. Visualization and errors
+
+A viewer receives Signal1D, Signal2D or PulseStats. PulseStats is display data, not a supported signal type for propagation. Check that `viewer` is available before calling it. The graph supplies a wrapper that also selects the visualization mode from the block's `modo` parameter, with `grafico` as fallback.
+
+Use `LocalizedError` for meaningful user-facing failures. Do not silently return plausible-looking numerical results after invalid inputs. Document any intentional None return. Computationally expensive algorithms execute synchronously in the graph; avoid assuming background execution or thread-safe UI access.
+
+## 7. Compatibility and security
+
+Plugin identity is `kind`, not the translated label. Saved diagrams also contain the port layout and parameter values. Keep names and parameter keys stable. Changes to port definitions or parameter schemas can cause stubs or rejected diagrams. Add migrations when deliberately changing the contract.
+
+Local plugins are executable Python and are not sandboxed. Review source code before installation. Avoid importing code specified by untrusted workflow parameters.
+
+## 8. Example validation
+
+After creating the example module, run from the source directory:
+
+```bash
+cd src/waitsowi
+uv run python - <<'PY'
+import numpy as np
+from signal1d import Signal1D
+from plugins.example_calibrated_offset import Plugin
+
+s = Signal1D(valores=np.array([1., 2., 3.]),
+             inclinacao=2., offset=1.)
+p = Plugin({'delta': 4.})
+r = p.funcao_executiva(s)
+np.testing.assert_allclose(r.valores_calibrados, [7., 9., 11.])
+np.testing.assert_allclose(s.valores, [1., 2., 3.])
+assert r.intervalo == s.intervalo
+assert r.unidade == s.unidade
+PY
+```
+
+This is a proposed test, not a recorded test result. Also verify discovery, both interface languages, canceling configuration, invalid inputs, fan-out, saved workflow reopening and numerical accuracy. For scientific algorithms provide references, units, normalization, boundary conditions and reproducible fixtures.
+
+## 9. Source references
+
+[Repository](https://github.com/tavares1955/waitsowi): `src/waitsowi/module_api.py`, `modules.py`, `model.py`, `plugins/media_zero.py`, `persistence.py`, and README. See [ARCHITECTURE.md](ARCHITECTURE.md). This reference does not certify each existing plugin's numerical correctness.
