@@ -14,3 +14,9 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+dev = [
+    "ordered-set>=4.1.0",
+    "zstandard>=0.25.0",
+]

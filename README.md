@@ -25,15 +25,60 @@ Although originally motivated by the analysis of weakly electric fish signals, W
 - Signal generation and visualization.
 - English and Brazilian Portuguese interfaces.
 
-## Requirements
+## Download and Installation
 
-- Python 3.10 or later.
+Official binaries, when released, are available from [GitHub Releases](https://github.com/tavares1955/waitsowi/releases). The first planned binary release is **0.2.0**. The filenames below refer to that release; check GitHub Releases for availability and newer versions. Python is not required to run the packaged applications.
+
+| Platform | Package (0.2.0) |
+|---|---|
+| Linux x86-64 | `Waitsowi-0.2.0-x86_64.AppImage` |
+| Windows x86-64 | `Waitsowi-0.2.0-windows-x86_64-setup.exe` |
+| Source | Git clone or source archive from the release |
+
+### Linux — AppImage (x86-64)
+
+Download the AppImage, its `.asc` signature and the public key from the same release. Independently confirm the official key fingerprint listed under [Code Signing and Verification](#code-signing-and-verification) before importing it.
+
+```bash
+gpg --show-keys --with-fingerprint waitsowi-release-key.asc
+gpg --import waitsowi-release-key.asc
+gpg --verify Waitsowi-0.2.0-x86_64.AppImage.asc Waitsowi-0.2.0-x86_64.AppImage
+```
+
+Only proceed if the signature is valid and belongs to the confirmed release key.
+
+```bash
+chmod +x Waitsowi-0.2.0-x86_64.AppImage
+./Waitsowi-0.2.0-x86_64.AppImage
+```
+
+If FUSE is unavailable, use `APPIMAGE_EXTRACT_AND_RUN=1 ./Waitsowi-0.2.0-x86_64.AppImage`. To uninstall, remove the AppImage.
+
+### Windows — Inno Setup Installer (x86-64)
+
+Download the installer, its `.asc` signature and the public key. Install GnuPG for Windows (for example, [Gpg4win](https://www.gpg4win.org/)). Independently confirm the official fingerprint before importing the key. GnuPG is needed only to verify signatures, not to run Waitsowi.
+
+```powershell
+gpg --show-keys --with-fingerprint waitsowi-release-key.asc
+gpg --import waitsowi-release-key.asc
+gpg --verify Waitsowi-0.2.0-windows-x86_64-setup.exe.asc Waitsowi-0.2.0-windows-x86_64-setup.exe
+```
+
+Only run the installer after successfully verifying its signature and signer. Follow the installation wizard.
+
+The installer has a detached OpenPGP signature, not an Authenticode signature. Windows may warn or block installation; follow your organization's security policy and do not disable security protections. Uninstall using Windows Settings > Apps.
+
+## Installation from Source
+
+### Requirements
+
+- Python 3.10 or later (Python 3.12 is the project default).
 - uv package and environment manager.
 - Tk-compatible graphical environment.
 
 See the installation documentation for supported Python versions and operating system dependencies.
 
-## Installation
+### Install dependencies
 
 ```bash
 git clone https://github.com/tavares1955/waitsowi.git
@@ -41,17 +86,17 @@ cd waitsowi
 uv sync --locked
 ```
 
-## Running
+### Running from source
 
 Use `uv` with an explicit working directory pointing to the root of the cloned repository (the directory containing `pyproject.toml` and `uv.lock`). This allows Waitsowi to be launched from any terminal directory without manually activating a virtual environment.
 
-### Linux and macOS (Bash-compatible shell)
+#### Linux and macOS (Bash-compatible shell)
 
 ```bash
 uv --directory "/absolute/path/to/waitsowi" run --locked python src/waitsowi/main.py
 ```
 
-### Windows (PowerShell)
+#### Windows (PowerShell)
 
 ```powershell
 uv --directory "C:\Projects\waitsowi" run --locked python src/waitsowi/main.py
@@ -66,6 +111,53 @@ uv --directory "/absolute/path/to/waitsowi" run --locked python src/waitsowi/mai
 ```
 
 The `--directory` option sets the working directory before execution, and `--locked` prevents automatic changes to the dependency lockfile. The project's virtual environment is managed by `uv`.
+
+## Code Signing and Verification
+
+The planned binary distribution uses OpenPGP signatures for both Linux and Windows packages and for the `SHA256SUMS` checksum manifest.
+
+**Official release signing key fingerprint:**
+
+```text
+C43A BE85 AFF8 ECE8 9772 D0D4 D378 16B3 1B57 411C
+```
+
+The maintainer must confirm this fingerprint before publishing signed releases. Users should confirm it independently through a trusted project communication channel. A valid signature alone does not establish the identity of an unknown key.
+
+| Release asset | Verification method |
+| --- | --- |
+| Linux AppImage | Detached OpenPGP signature (`.asc`); embedded signature also planned |
+| Windows installer | Detached OpenPGP signature (`.asc`) |
+| `SHA256SUMS` | Detached OpenPGP signature (`SHA256SUMS.asc`) |
+| `waitsowi-release-key.asc` | Compare the public key fingerprint with the trusted official fingerprint |
+
+### Verify release checksums
+
+Download `SHA256SUMS` and `SHA256SUMS.asc` from the same release as the package. After confirming and importing the public key, verify the manifest before trusting its hashes:
+
+```bash
+gpg --verify SHA256SUMS.asc SHA256SUMS
+```
+
+On Linux, check the downloaded files against the verified manifest:
+
+```bash
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+Confirm that the intended AppImage is explicitly reported as `OK`.
+
+On Windows, calculate the installer hash in PowerShell:
+
+```powershell
+Get-FileHash .\Waitsowi-0.2.0-windows-x86_64-setup.exe -Algorithm SHA256
+```
+
+Compare the result with the corresponding entry in the verified `SHA256SUMS` file. Stop if a signature is invalid, the signer does not match the trusted key, or a checksum differs.
+
+### Windows signing limitations
+
+The Windows installer does not have an Authenticode signature under the planned OpenPGP-only policy. Its detached signature authenticates the distributed installer, not individual installed files. Windows does not automatically recognize OpenPGP signatures as trusted publisher signatures. SignPath is not required for this release.
 
 ## Quick Start — Using Waitsowi
 
@@ -118,6 +210,8 @@ Waitsowi can be used in:
 
 Experimental workflows can be saved as JSON files and shared alongside HDF5 datasets, allowing other researchers to reproduce signal processing procedures.
 
+For reproducibility, record the exact software release and processing parameters alongside the shared datasets and workflows.
+
 Example datasets and workflows are provided in the `exemplos/` directory.
 
 ## Plugin Development
@@ -130,17 +224,17 @@ See the plugin development documentation for API specifications and implementati
 
 If you use Waitsowi in scientific research, please cite the corresponding software release.
 
-Citation information is available in CITATION.cff.
+Citation information is available in [CITATION.cff](CITATION.cff).
 
 ## Contributing
 
 Contributions from researchers, developers and students are welcome.
 
-Please refer to CONTRIBUTING.md before submitting changes.
+Please refer to [CONTRIBUTING.md](CONTRIBUTING.md) before submitting changes.
 
 ## License
 
-See the LICENSE file for licensing information.
+See the [LICENSE](LICENSE) file for licensing information.
 
 
 ## Documentation
@@ -149,3 +243,4 @@ See the LICENSE file for licensing information.
 - [Plugin Development API](PLUGIN_API.md)
 - [Data Formats and Interoperability](DATA_FORMAT.md)
 - [Contribution Guidelines](CONTRIBUTING.md)
+- [Release Checklist](docs/RELEASE_CHECKLIST.md)

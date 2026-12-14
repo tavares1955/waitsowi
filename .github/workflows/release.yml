@@ -1,0 +1,149 @@
+name: Build signed Waitsowi release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: 'Sign and prepare draft (run on a version tag only)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: sudo apt-get update && sudo apt-get install -y gcc g++ patchelf libfuse2 libgl1 libxkbcommon0
+      - name: Validate version
+        run: |
+          v=$(uv run --locked python src/waitsowi/main.py --version | cut -d ' ' -f2)
+          test "$v" = "$(uv run --locked python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$v"; fi
+          echo "RELEASE_VERSION=$v" >> "$GITHUB_ENV"
+      - run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test -s LICENSE && test -s THIRD_PARTY_LICENSES.txt; fi
+          bash scripts/build-linux.sh
+      - run: APPIMAGE_EXTRACT_AND_RUN=1 "dist/Waitsowi-$RELEASE_VERSION-x86_64.AppImage" --release-self-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-unsigned
+          path: dist/Waitsowi-*.AppImage
+          if-no-files-found: error
+      - run: tar -C .build-waitsowi -cf "$RUNNER_TEMP/appdir.tar" Waitsowi.AppDir
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-appdir
+          path: ${{ runner.temp }}/appdir.tar
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - shell: pwsh
+        run: |
+          $v = (uv run --locked python src/waitsowi/main.py --version).Split(' ')[1]
+          $pv = uv run --locked python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])'
+          if ($v -ne $pv) { throw 'Version mismatch' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw 'Tag mismatch' }
+          "RELEASE_VERSION=$v" >> $env:GITHUB_ENV
+      - run: choco install innosetup --version=6.4.3 -y --no-progress
+      - run: ./scripts/build-windows.ps1
+      - name: Test installer
+        shell: pwsh
+        run: |
+          $f = "unsigned/Waitsowi-$env:RELEASE_VERSION-windows-x86_64-setup.exe"
+          $p = Start-Process $f -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="' + $env:RUNNER_TEMP + '\Waitsowi"') -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Installation failed' }
+          $p = Start-Process "$env:RUNNER_TEMP\Waitsowi\Waitsowi.exe" -ArgumentList '--release-self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Installed app self-test failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: unsigned/*.exe
+          if-no-files-found: error
+  sign-release:
+    needs: [linux, windows]
+    if: github.ref_type == 'tag' && (github.event_name == 'push' || inputs.sign)
+    runs-on: ubuntu-22.04
+    environment: release-signing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-appdir
+          path: unsigned
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned
+          path: windows-input
+      - name: Sign and verify downloads
+        env:
+          PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          FINGERPRINT: ${{ vars.GPG_FINGERPRINT }}
+          APPIMAGETOOL_SHA256: ${{ vars.APPIMAGETOOL_SHA256 }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME=$(mktemp -d)
+          trap 'rm -rf "$GNUPGHOME"' EXIT
+          printf '%s' "$PRIVATE_KEY" | gpg --batch --import
+          mkdir signed
+          tar -xf unsigned/appdir.tar -C "$RUNNER_TEMP"
+          curl -fL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -o "$RUNNER_TEMP/appimagetool"
+          echo "${APPIMAGETOOL_SHA256:?}  $RUNNER_TEMP/appimagetool" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          out="signed/Waitsowi-${GITHUB_REF_NAME#v}-x86_64.AppImage"
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 APPIMAGETOOL_SIGN_PASSPHRASE="$PASSPHRASE" "$RUNNER_TEMP/appimagetool" --sign --sign-key "$FINGERPRINT" "$RUNNER_TEMP/Waitsowi.AppDir" "$out"
+          chmod +x "$out"
+          printf '%s' "$PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$FINGERPRINT" --armor --detach-sign "$out"
+          gpg --batch --verify "$out.asc" "$out"
+          gpg --armor --export "$FINGERPRINT" > signed/waitsowi-release-key.asc
+          test -s signed/waitsowi-release-key.asc
+          unset PRIVATE_KEY APPIMAGETOOL_SIGN_PASSPHRASE
+          win="Waitsowi-${GITHUB_REF_NAME#v}-windows-x86_64-setup.exe"
+          cp "windows-input/$win" signed/
+          cd signed
+          sign_file() {
+            printf '%s' "$PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$FINGERPRINT" --armor --detach-sign "$1"
+            gpg --batch --verify "$1.asc" "$1"
+          }
+          sign_file "$win"
+          sha256sum "$(basename "$out")" "$win" > SHA256SUMS
+          sign_file SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Smoke test signed AppImage
+        run: |
+          f="signed/Waitsowi-${GITHUB_REF_NAME#v}-x86_64.AppImage"
+          test "$(APPIMAGE_EXTRACT_AND_RUN=1 "$f" --version)" = "Waitsowi ${GITHUB_REF_NAME#v}"
+          APPIMAGE_EXTRACT_AND_RUN=1 "$f" --release-self-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-release
+          path: signed/*
+          if-no-files-found: error
+  draft:
+    needs: [sign-release]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release
+          path: release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=${GITHUB_REF_NAME#v}
+          cd release
+          sha256sum -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Waitsowi $v" --notes 'OpenPGP-signed Linux and Windows downloads; Windows installer has no Authenticode signature. Code signing policy: https://github.com/tavares1955/waitsowi#code-signing-policy' ./*
