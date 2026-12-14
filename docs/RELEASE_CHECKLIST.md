@@ -1,141 +1,149 @@
-# Waitsowi — Release Checklist
+# Waitsowi — Release checklist
 
-Use this checklist for every binary release. Keep a completed copy with the release records. A documentation-only commit does not require a new version or tag.
+Use this checklist for every binary release. Run commands in Bash from the repository root. Keep the same shell session for variables. Python 3.11+ is required by the versioning tools. Never move or reuse a published tag.
 
-| Release record | Value |
-| --- | --- |
-| Version | 0.2.0 (initial release; update for subsequent releases) |
-| Tag | v0.2.0 |
-| Commit SHA | |
-| Workflow run URL | |
-| Release URL | |
-| Maintainer / reviewer | |
-| Test date / operating systems | |
+## 1. Prepare sources
 
-## 1. Prepare the source and version
+- [ ] Review changes, tests, README, citation metadata and third-party license obligations.
+- [ ] Prepare the desired stable version using `scripts/nova_versao.py` (omit this step if already prepared).
 
-- [ ] Review changes and scientific regression tests.
-- [ ] Confirm `src/waitsowi/version.py`, `pyproject.toml`, `CITATION.cff`, `CHANGELOG.md` and README version examples agree.
-- [ ] Run `uv lock` if dependencies or project metadata changed; review and commit `uv.lock`.
-- [ ] Run `uv sync --locked` and the commands below from the repository root.
-- [ ] Confirm `LICENSE` and `THIRD_PARTY_LICENSES.txt` exist; complete the third-party notice audit for both platforms. An inventory alone is not sufficient.
-- [ ] Review example data, plugin resources and redistribution rights.
-- [ ] Ensure no private keys, tokens, passphrases or local build artifacts are staged.
+```bash
+read -r -p 'New version (X.Y.Z): ' NEXT_VERSION
+uv run --locked python scripts/nova_versao.py "$NEXT_VERSION" --dry-run
+```
+
+Review the preview. Commit or otherwise preserve pending changes before applying the version; only then run:
+
+```bash
+uv run --locked python scripts/nova_versao.py "$NEXT_VERSION"
+```
+
+- [ ] Complete changelog with actual changes and validation results; remove TODO placeholders.
+- [ ] Run source audit and review all warnings.
 
 ```bash
 uv sync --locked
-uv run --locked python src/waitsowi/main.py --version
-uv run --locked python src/waitsowi/main.py --release-self-test
+uv run --locked python scripts/verifica_versao.py
 git diff --check
-git fetch origin
-git status
 ```
 
-## 2. Verify build and signing configuration
+- [ ] Review and commit all intended changes; merge through a pull request if main is protected. Push main.
 
-- [ ] Review `.github/workflows/release.yml`, `scripts/`, `packaging/` and the AppImage script.
-- [ ] Review and pin trusted build tools and Actions; record exact runner, Python, Nuitka, appimagetool and Inno Setup versions.
-- [ ] Confirm `release-signing` environment protection and permitted release tags; review workflow changes before approving access to secrets.
-- [ ] Confirm `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` are environment secrets (never display their contents).
-- [ ] Confirm `GPG_FINGERPRINT` and `APPIMAGETOOL_SHA256` are environment variables.
-- [ ] Verify the public key independently against the expected fingerprint: `C43ABE85AFF8ECE89772D0D4D37816B31B57411C` (review any authorized key rotation).
-- [ ] Verify key validity, expiry and revocation status; preserve secure backups.
-- [ ] Confirm appimagetool provenance and hash; a changed hash requires review, not blind replacement.
-- [ ] No SignPath credentials are required. Windows uses detached OpenPGP signatures, not Authenticode.
-
-## 3. Test before tagging
-
-- [ ] Push the reviewed development branch and open a pull request.
-- [ ] Run the unsigned workflow (`sign: false`) if available in Actions; for a newly introduced workflow, manual dispatch may require it to exist on the default branch first. Do not expose signing secrets to unreviewed code.
-- [ ] Confirm Linux and Windows builds and self-tests succeed; inspect test artifacts and compilation logs.
-- [ ] Audit actual package contents and complete the third-party notices before signing.
-- [ ] Merge reviewed changes into `main`; confirm the exact release commit and version.
-- [ ] Check the intended tag does not already exist locally or remotely. Never move a published release tag.
+## 2. Derive release identifiers
 
 ```bash
 git switch main
 git pull --ff-only origin main
-git status
-git rev-parse HEAD
-git ls-remote --tags origin
+VERSION="$(uv run --locked python -c 'from waitsowi.version import __version__; print(__version__)')"
+TAG="v${VERSION}"
+LINUX_ASSET="Waitsowi-${VERSION}-x86_64.AppImage"
+WINDOWS_ASSET="Waitsowi-${VERSION}-windows-x86_64-setup.exe"
+COMMIT="$(git rev-parse HEAD)"
+printf 'Version: %s\nTag: %s\nCommit: %s\n' "$VERSION" "$TAG" "$COMMIT"
 ```
 
-Only when ready, for the initial release (replace the version for later releases):
+Stop if any command fails. Recompute identifiers if HEAD changes.
+
+## 3. Validate experimental builds
 
 ```bash
-git tag -a v0.2.0 -m "Waitsowi 0.2.0"
-git push origin v0.2.0
+gh workflow run ci.yml --ref main
+gh workflow run build.yml --ref main
+gh run list --workflow ci.yml --commit "$COMMIT"
+gh run list --workflow build.yml --commit "$COMMIT"
 ```
 
-## 4. GitHub Actions and signed draft
+- [ ] Both Linux and Windows CI jobs passed for this exact commit.
+- [ ] Both experimental builds passed for this exact commit.
+- [ ] Download artifacts from the successful build run ID (not an unrelated latest run).
 
-- [ ] `linux` and `windows` jobs succeeded from the same tagged commit.
-- [ ] Both artifacts report the intended version and pass `--release-self-test`.
-- [ ] Review unsigned artifacts and authorize `release-signing` only for the intended trusted tag.
-- [ ] `sign-release` succeeded; independently verify the embedded AppImage signature using a trusted AppImage signature validator. The detached GPG verification alone does not prove the embedded signature is valid.
-- [ ] Verify detached OpenPGP signatures for both executables and `SHA256SUMS` using the independently verified public key.
-- [ ] Confirm SHA-256 hashes were calculated after packaging/signing; verify all files.
-- [ ] `draft` succeeded; the release remains unpublished while acceptance tests are pending.
+```bash
+read -r -p 'Successful build run ID: ' BUILD_RUN_ID
+gh run download "$BUILD_RUN_ID" -D "$(mktemp -d)"
+```
 
-Expected assets (replace 0.2.0 in future releases):
+- [ ] Test Linux AppImage on supported clean systems and Windows installer, launch, uninstall and reinstall on clean Windows.
+- [ ] Verify GUI, plugin discovery, configuration, connections, execution, HDF5, diagram persistence and translations.
+- [ ] Compare scientific outputs against known reference signals; record numerical tolerances and results.
+- [ ] Review license notices and redistribution obligations for bundled dependencies; file presence is insufficient.
+- [ ] Record remaining platform limitations (macOS not provided; Windows Authenticode not implemented by the current workflow).
 
-- [ ] `Waitsowi-0.2.0-x86_64.AppImage`
-- [ ] `Waitsowi-0.2.0-x86_64.AppImage.asc`
-- [ ] `Waitsowi-0.2.0-windows-x86_64-setup.exe`
-- [ ] `Waitsowi-0.2.0-windows-x86_64-setup.exe.asc`
-- [ ] `waitsowi-release-key.asc`
+## 4. Signing and publication prerequisites
+
+- [ ] Protect main and release tags; restrict environment `release-signing` to authorized tags and require approval.
+- [ ] Configure environment variables `GPG_FINGERPRINT`, `APPIMAGETOOL_SHA256` and secrets `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE`. Never commit private keys or passwords.
+- [ ] Validate signing tool provenance and hash; audit/pin Actions dependencies to trusted commit hashes before granting secrets.
+- [ ] Independently verify the public key fingerprint in `waitsowi-release-key.asc`.
+- [ ] Ensure changelog records actual validation. If any edits were needed, commit and push, recompute identifiers and repeat checks for the new commit.
+
+## 5. Final pre-tag audit
+
+```bash
+uv run --locked python scripts/verifica_versao.py --release
+```
+
+- [ ] Audit returned zero; all warnings reviewed and manual gates above satisfied.
+- [ ] HEAD still matches the tested commit and remote main; tag does not exist.
+
+Only after all gates pass:
+
+```bash
+git tag -a "${TAG}" -m "Waitsowi ${VERSION}"
+git push origin "${TAG}"
+```
+
+The release workflow builds and signs assets and creates a draft. It does not publish automatically.
+
+```bash
+gh run list --workflow release.yml --commit "$COMMIT"
+```
+
+## 6. Verify the signed draft
+
+```bash
+RELEASE_DIR="$(mktemp -d)"
+gh release download "${TAG}" --dir "$RELEASE_DIR"
+```
+
+Expected assets:
+
+- [ ] `${LINUX_ASSET}` and `${LINUX_ASSET}.asc`
+- [ ] `${WINDOWS_ASSET}` and `${WINDOWS_ASSET}.asc`
 - [ ] `SHA256SUMS` and `SHA256SUMS.asc`
-- [ ] GitHub source archives for the correct tag.
-- [ ] Required third-party notices and corresponding source/offer where applicable, included in packages or accompanying distribution as required.
+- [ ] `waitsowi-release-key.asc`
 
-Verify in a clean directory after independently checking the key fingerprint:
+Use a public key independently trusted from the repository and compare its fingerprint with the approved fingerprint, not merely the downloaded key. In an isolated GPG home:
 
 ```bash
-gpg --show-keys --fingerprint waitsowi-release-key.asc
-gpg --import waitsowi-release-key.asc
-gpg --verify SHA256SUMS.asc SHA256SUMS
-gpg --verify Waitsowi-0.2.0-x86_64.AppImage.asc Waitsowi-0.2.0-x86_64.AppImage
-gpg --verify Waitsowi-0.2.0-windows-x86_64-setup.exe.asc Waitsowi-0.2.0-windows-x86_64-setup.exe
-sha256sum -c SHA256SUMS
+TRUSTED_KEY="$(pwd)/waitsowi-release-key.asc"
+(
+  set -euo pipefail
+  export GNUPGHOME="$(mktemp -d)"
+  trap 'rm -rf "$GNUPGHOME"' EXIT
+  gpg --show-keys --fingerprint "$TRUSTED_KEY"
+  gpg --import "$TRUSTED_KEY"
+  cd "$RELEASE_DIR"
+  gpg --verify SHA256SUMS.asc SHA256SUMS
+  sha256sum -c SHA256SUMS
+  gpg --verify "${LINUX_ASSET}.asc" "${LINUX_ASSET}"
+  gpg --verify "${WINDOWS_ASSET}.asc" "${WINDOWS_ASSET}"
+  chmod +x "${LINUX_ASSET}"
+  test "$(APPIMAGE_EXTRACT_AND_RUN=1 "./${LINUX_ASSET}" --version)" = "Waitsowi ${VERSION}"
+  APPIMAGE_EXTRACT_AND_RUN=1 "./${LINUX_ASSET}" --release-self-test
+)
 ```
 
-Check the signer fingerprint, not merely the phrase 'Good signature'.
+- [ ] Confirm approved fingerprint and verify embedded AppImage signature with a trusted compatible tool.
+- [ ] Retest signed artifacts; confirm Windows OpenPGP signature is not Authenticode and disclose SmartScreen limitations.
+- [ ] Review draft release notes, supported platforms, source tag and all assets.
 
-## 5. Acceptance tests on clean systems
+## 7. Publish and verify
 
-Test the exact signed artifacts, without a preinstalled Python environment. Record OS version and results. Use N/A only with an explanation.
+Only after approval, publish via GitHub Releases or:
 
-| Test | Linux x86-64 | Windows x86-64 |
-| --- | --- | --- |
-| Start application; correct version | [ ] | [ ] |
-| AppImage FUSE / extract-and-run | [ ] | N/A |
-| Installer, Start menu, uninstall | N/A | [ ] |
-| Upgrade without losing user data | [ ] | [ ] |
-| Searchable module library and all built-in plugins | [ ] | [ ] |
-| English / Brazilian Portuguese UI | [ ] | [ ] |
-| Connections, configuration, execution | [ ] | [ ] |
-| Sine and pulse generators, sum, interval selection | [ ] | [ ] |
-| Zero mean, moving power, windowing | [ ] | [ ] |
-| FFT, periodogram, Welch PSD | [ ] | [ ] |
-| Wavelet transform, scalogram | [ ] | [ ] |
-| Correlation / autocorrelation | [ ] | [ ] |
-| Pulse interval statistics | [ ] | [ ] |
-| HDF5 Signal1D and Signal2D round trip | [ ] | [ ] |
-| JSON workflow save/load | [ ] | [ ] |
-| Cross-platform HDF5/JSON interoperability | [ ] | [ ] |
-| Numerical results match reference tolerances | [ ] | [ ] |
-| License notices accessible to end users | [ ] | [ ] |
+```bash
+gh release edit "${TAG}" --draft=false --latest
+```
 
-- [ ] Record unsupported systems, limitations and numerical tolerances.
-- [ ] Windows README clearly states no Authenticode signature; do not ask users to disable security protections.
-
-## 6. Publish and verify
-
-- [ ] All mandatory checks passed, license obligations fulfilled and maintainer approval recorded.
-- [ ] Review release notes and links; publish the draft manually.
-- [ ] Download public artifacts again and verify signatures and hashes.
-- [ ] Confirm the intended stable release is marked Latest and README links work.
-- [ ] Archive build logs, dependency inventory, notices, test results, commit SHA and approval record.
-- [ ] If a published executable is defective, document the problem and issue a new version; do not silently replace published binaries.
-
-Final approval: ____________________  Date: ____________________
+- [ ] Confirm downloads are publicly accessible and latest link resolves to intended release.
+- [ ] Preserve test and audit records. Fix defects with a new version, never by moving an existing tag.
