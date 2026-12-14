@@ -1,6 +1,6 @@
 # Waitsowi Architecture
 
-**Software version:** 0.2.0  
+**Software version:** 0.2.1
 **Status:** implementation reference, based on the public `main` branch inspected on 2026-12-10. The commit hash was not available during inspection.
 
 Waitsowi is a desktop environment for constructing scientific digital signal processing workflows. It separates the graphical editor, graph execution, plugin contract and persistence. This document describes the inspected implementation, not a promise of a stable API before 1.0.
@@ -97,7 +97,7 @@ When a plugin is absent or a block's saved port or parameter contract no longer 
 
 JSON stores graph topology, positions, connections, port definitions and parameters; it does not store live input buffers or numerical results. HDF5 stores signal arrays and metadata. Both writers use temporary files in the destination directory followed by replacement. Diagram loading constructs and validates a new graph without executing its modules.
 
-The software version (0.2.0), diagram schema (2) and HDF5 schema (1) are independent. Do not change schema identifiers merely for a software release.
+The software version (0.2.1), diagram schema (2) and HDF5 schema (1) are independent. Do not change schema identifiers merely for a software release.
 
 ## 7. Localization and distribution
 

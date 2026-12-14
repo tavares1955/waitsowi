@@ -7,6 +7,14 @@ if __name__ == "__main__" and sys.argv[1:] == ["--version"]:
     print(f"Waitsowi {__version__}")
     raise SystemExit(0)
 
+if __name__ == "__main__" and sys.argv[1:] == ["--release-self-test"]:
+    from modules import REGISTRY, ERRORS, PLUGIN_DIR
+    expected = [p for p in PLUGIN_DIR.glob("*.py") if not p.name.startswith("_")]
+    if not expected or ERRORS or len(REGISTRY) != len(expected):
+        print(f"Plugin discovery failed: {ERRORS}", file=sys.stderr)
+        raise SystemExit(1)
+    raise SystemExit(0)
+
 import tkinter as tk
 from collections.abc import Callable
 from pathlib import Path

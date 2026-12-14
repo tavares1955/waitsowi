@@ -28,9 +28,9 @@ fi
 [[ "$MODULE_DIR" != /* && "$MODULE_DIR" != *..* ]] || fail 'MODULE_DIR deve ser relativo a src/waitsowi.'
 
 echo '[1/4] Sincronizando dependências...'
-uv sync --project "$ROOT"
+uv sync --locked --project "$ROOT"
 # Dependências de compilação não alteram o pyproject.toml.
-RUN=(uv run --project "$ROOT" --with 'nuitka>=2.8' --with ordered-set --with zstandard --with h5py)
+RUN=(uv run --locked --project "$ROOT")
 "${RUN[@]}" python -c 'import tkinter, customtkinter, numpy, scipy, matplotlib, h5py; print("Dependências OK; Tk", tkinter.TkVersion)'
 VERSION="$(cd "$SRC"; "${RUN[@]}" python -c 'from version import __version__; print(__version__)')"
 [[ "$VERSION" =~ ^[a-zA-Z0-9._+-]+$ ]] || fail 'Versão inválida.'
@@ -98,6 +98,9 @@ else
 SVG
 fi
 
+for f in LICENSE THIRD_PARTY_LICENSES.txt; do
+    [[ ! -f "$ROOT/$f" ]] || cp "$ROOT/$f" "$APPDIR/"
+done
 echo '[4/4] Gerando AppImage...'
 TOOL="${APPIMAGETOOL:-$BUILD/appimagetool-$ARCH.AppImage}"
 if [[ ! -x "$TOOL" ]]; then
@@ -109,7 +112,11 @@ fi
 OUTPUT="$DIST/Waitsowi-$VERSION-$ARCH.AppImage"
 TEMP_OUTPUT="$DIST/.Waitsowi-$VERSION-$ARCH.tmp.AppImage"
 rm -f -- "$TEMP_OUTPUT"
-ARCH="$ARCH" APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" "$APPDIR" "$TEMP_OUTPUT"
+SIGN_ARGS=()
+if [[ -n "${GPG_FINGERPRINT:-}" ]]; then
+    SIGN_ARGS=(--sign --sign-key "$GPG_FINGERPRINT")
+fi
+ARCH="$ARCH" APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" "${SIGN_ARGS[@]}" "$APPDIR" "$TEMP_OUTPUT"
 chmod +x "$TEMP_OUTPUT"
 [[ "$(APPIMAGE_EXTRACT_AND_RUN=1 "$TEMP_OUTPUT" --version)" == "Waitsowi $VERSION" ]] || fail 'Versão do AppImage não confere.'
 mv -f -- "$TEMP_OUTPUT" "$OUTPUT"

@@ -1,6 +1,6 @@
 # Waitsowi Data Formats
 
-**Software version:** 0.2.0  
+**Software version:** 0.2.1
 **HDF5 schema:** 1  
 **JSON diagram schema:** 2  
 **Status:** implementation reference from public `main` inspected on 2026-12-10.

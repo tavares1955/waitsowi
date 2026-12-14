@@ -1,6 +1,6 @@
 [project]
 name = "waitsowi"
-version = "0.2.0"
+version = "0.2.1"
 requires-python = ">=3.10"
 dependencies = [
     "customtkinter",
@@ -14,3 +14,9 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+dev = [
+    "ordered-set>=4.1.0",
+    "zstandard>=0.25.0",
+]

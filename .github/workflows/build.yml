@@ -1,0 +1,67 @@
+name: Build experimental Waitsowi binaries
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: sudo apt-get update && sudo apt-get install -y gcc g++ patchelf libfuse2 libgl1 libxkbcommon0
+      - name: Validate version
+        run: |
+          v=$(uv run --locked python src/waitsowi/main.py --version | cut -d ' ' -f2)
+          test "$v" = "$(uv run --locked python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$v"; fi
+          echo "RELEASE_VERSION=$v" >> "$GITHUB_ENV"
+      - run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test -s LICENSE && test -s THIRD_PARTY_LICENSES.txt; fi
+          bash scripts/build-linux.sh
+      - run: APPIMAGE_EXTRACT_AND_RUN=1 "dist/Waitsowi-$RELEASE_VERSION-x86_64.AppImage" --release-self-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-unsigned
+          path: dist/Waitsowi-*.AppImage
+          if-no-files-found: error
+      - run: tar -C .build-waitsowi -cf "$RUNNER_TEMP/appdir.tar" Waitsowi.AppDir
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-appdir
+          path: ${{ runner.temp }}/appdir.tar
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - shell: pwsh
+        run: |
+          $v = (uv run --locked python src/waitsowi/main.py --version).Split(' ')[1]
+          $pv = uv run --locked python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])'
+          if ($v -ne $pv) { throw 'Version mismatch' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw 'Tag mismatch' }
+          "RELEASE_VERSION=$v" >> $env:GITHUB_ENV
+      - name: Verify preinstalled Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe", "$env:ProgramFiles/Inno Setup 6/ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (!$iscc) { throw 'Inno Setup 6 missing' }
+          Write-Host "Inno Setup version: $((Get-Item $iscc).VersionInfo.FileVersion)"
+      - run: ./scripts/build-windows.ps1
+      - name: Test installer
+        shell: pwsh
+        run: |
+          $f = "unsigned/Waitsowi-$env:RELEASE_VERSION-windows-x86_64-setup.exe"
+          $p = Start-Process $f -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="' + $env:RUNNER_TEMP + '\Waitsowi"') -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Installation failed' }
+          $p = Start-Process "$env:RUNNER_TEMP\Waitsowi\Waitsowi.exe" -ArgumentList '--release-self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Installed app self-test failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: unsigned/*.exe
+          if-no-files-found: error

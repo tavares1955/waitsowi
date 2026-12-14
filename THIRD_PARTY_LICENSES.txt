@@ -1,0 +1,141 @@
+WAITSOWI — THIRD-PARTY SOFTWARE LICENSES AND NOTICES
+Initial release: 0.2.0 | Linux x86-64 / Windows x86-64
+Status: PRE-RELEASE INVENTORY — NOT A COMPLETE REDISTRIBUTION NOTICE FILE
+
+Waitsowi is licensed separately; see LICENSE in the project repository.
+Third-party components remain subject to their respective license terms.
+All copyrights belong to their respective holders.
+
+This inventory is based on the public project dependency declarations and
+upstream licensing information. The local distribution branch and final
+binary payloads have not been audited. Before publishing either executable,
+append the exact copyright notices, license texts and other required notices
+from the actual versions and binary distributions used. Do not remove this
+status warning until the release audit is complete. Links and license names
+alone do not satisfy all redistribution conditions.
+
+1. DIRECT DEPENDENCIES
+----------------------
+Component       License family / upstream reference (verify installed version)
+
+CustomTkinter   MIT (upstream LICENSE; reconcile any conflicting metadata)
+                https://github.com/TomSchimansky/CustomTkinter
+NumPy           BSD-3-Clause; additional bundled component licenses
+                https://github.com/numpy/numpy
+SciPy           BSD-3-Clause; additional bundled component licenses
+                https://github.com/scipy/scipy
+Matplotlib      Matplotlib license (PSF-derived); additional fonts and code
+                https://matplotlib.org/stable/project/license.html
+h5py            BSD-3-Clause; additional HDF5 and LZF notices
+                https://github.com/h5py/h5py
+PyWavelets      MIT; additional BSD-3-Clause notices in some versions
+                https://github.com/PyWavelets/pywt
+Nuitka          Build compiler: AGPLv3 with runtime exception in current
+                versions. Retain applicable runtime notices from exact
+                installed version; consult LICENSE.txt and LICENSE-RUNTIME.txt.
+                https://github.com/Nuitka/Nuitka
+
+2. TRANSITIVE DEPENDENCIES TO CHECK
+---------------------------------
+Potential dependencies (presence and license must be verified from actual
+Linux and Windows environments, not inferred solely from this list):
+
+ darkdetect        BSD family     https://pypi.org/project/darkdetect/
+ packaging         Apache-2.0 / BSD-2-Clause dual licensing
+                                  https://pypi.org/project/packaging/
+ contourpy         BSD-3-Clause   https://pypi.org/project/contourpy/
+ cycler            BSD-3-Clause   https://pypi.org/project/cycler/
+ fonttools         MIT            https://pypi.org/project/fonttools/
+ kiwisolver        BSD-3-Clause   https://pypi.org/project/kiwisolver/
+ pillow            HPND family; additional bundled notices
+                                  https://pypi.org/project/pillow/
+ pyparsing         MIT            https://pypi.org/project/pyparsing/
+ python-dateutil   Apache-2.0 / BSD dual licensing
+                                  https://pypi.org/project/python-dateutil/
+ six               MIT            https://pypi.org/project/six/
+ typing-extensions PSF license    https://pypi.org/project/typing-extensions/
+ ordered-set       MIT            https://pypi.org/project/ordered-set/
+ zstandard         BSD family     https://pypi.org/project/zstandard/
+
+Some of these packages may be build-only or conditional on platform/Python
+version. Include all additional packages actually redistributed, including
+plugin dependencies not listed in the public pyproject.toml.
+
+3. NATIVE LIBRARIES, RUNTIMES AND RESOURCES
+-----------------------------------------
+Check the following against the Nuitka build report, actual packaged files,
+wheel notices and native library dependencies:
+
+ CPython               PSF and additional historical/component licenses
+                       https://docs.python.org/3/license.html
+ Tcl/Tk                Tcl/Tk license and bundled resources
+                       https://www.tcl-lang.org/
+ HDF5                  HDF Group license; verify exact distribution
+                       https://github.com/HDFGroup/hdf5
+ OpenBLAS / LAPACK     BSD-family licenses and bundled notices
+ GCC runtime libraries GPL with applicable GCC Runtime Library Exception;
+                       verify exact versions, terms and source obligations
+ libquadmath / others  review separately; do not assume the GCC exception
+                       applies to every binary
+ LZF / zlib / libaec   consult wheel-specific bundled notices
+ FreeType / fonts      verify each font and library (including DejaVu,
+                       STIX, Roboto and other fonts actually shipped)
+ Image codecs          review Pillow wheel notices (JPEG, PNG, TIFF, etc.)
+ Linux shared libs     review each bundled .so, not merely host libraries
+ Windows runtimes      review Microsoft redistributable terms and bundled DLLs
+ AppImage runtime      review exact runtime and bundled dependencies
+                       https://github.com/AppImage/type2-runtime
+ Inno Setup            review installer engine and exact version's license
+                       https://jrsoftware.org/isinfo.php
+
+Build-only tools (uv, appimagetool, GnuPG, compilers, GitHub Actions) are not
+necessarily redistributed in the output. Check their usage terms separately;
+include runtime components copied into the output wherever applicable.
+Do not infer that a build tool's license automatically licenses Waitsowi.
+
+4. RELEASE AUDIT PROCEDURE (MAINTAINER)
+--------------------------------------
+Perform on BOTH build runners using the exact release lockfile and Python.
+
+  uv sync --locked
+  uv pip list --format json
+  uv pip tree
+
+Save package versions and the Nuitka compilation report (enable --report
+when building if necessary). Inspect the complete standalone Windows payload
+and Linux AppDir before packaging. Inspect the installer engine and AppImage
+runtime separately. Match native libraries to their originating packages.
+
+Collect original license/copyright/NOTICE files from the installed
+.distributions metadata, wheel contents, CPython distribution, bundled
+native libraries, fonts and the packaging runtimes. Some upstream notices
+are outside .dist-info; inspect the complete wheel and upstream release.
+
+For each component record its name, exact version, platform, source URL,
+license text, copyright holder and redistribution obligations. Preserve
+multiple notices and license exceptions verbatim. Resolve missing or
+conflicting metadata with the actual upstream release. Do not replace
+copyright notices with generic license templates.
+
+For copyleft components, determine whether corresponding source, build
+scripts, relinking materials, written offers or other obligations apply;
+provide them as required. Verify any redistribution restrictions separately.
+
+Append the actual full notices in section 5 (or ship a complete companion
+licenses directory and reference it here). Include the notices in both final
+packages, verify they are accessible to users, and retain the audit records.
+A non-empty file is not evidence of license compliance.
+
+5. EXACT RELEASE NOTICES — TO BE COMPLETED BEFORE PUBLICATION
+-----------------------------------------------------------
+No version-specific full license texts are asserted here because the actual
+Linux and Windows build environments and payloads have not been inspected.
+Append verified notices before distributing binaries. Record release commit,
+platform, dependency manifest and reviewer here.
+
+Release commit:
+Linux manifest:
+Windows manifest:
+Reviewer / date:
+
+END OF PRE-RELEASE INVENTORY
