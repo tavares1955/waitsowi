@@ -1,98 +1,41 @@
 name: Build signed Waitsowi release
 on:
   push:
-    branches:
-      - distribuicao-multiplataforma
-    tags:
-      - 'v*'
+    tags: ['v*']
   workflow_dispatch:
-    inputs:
-      sign:
-        description: 'Sign and prepare draft (run on a version tag only)'
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  linux:
+  validate-tag:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --locked
-      - run: sudo apt-get update && sudo apt-get install -y gcc g++ patchelf libfuse2 libgl1 libxkbcommon0
-      - name: Validate version
-        run: |
-          v=$(uv run --locked python src/waitsowi/main.py --version | cut -d ' ' -f2)
-          test "$v" = "$(uv run --locked python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$v"; fi
-          echo "RELEASE_VERSION=$v" >> "$GITHUB_ENV"
-      - run: |
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test -s LICENSE && test -s THIRD_PARTY_LICENSES.txt; fi
-          bash scripts/build-linux.sh
-      - run: APPIMAGE_EXTRACT_AND_RUN=1 "dist/Waitsowi-$RELEASE_VERSION-x86_64.AppImage" --release-self-test
-      - uses: actions/upload-artifact@v4
         with:
-          name: linux-unsigned
-          path: dist/Waitsowi-*.AppImage
-          if-no-files-found: error
-      - run: tar -C .build-waitsowi -cf "$RUNNER_TEMP/appdir.tar" Waitsowi.AppDir
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux-appdir
-          path: ${{ runner.temp }}/appdir.tar
-  windows:
-    runs-on: windows-2025
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --locked
-      - shell: pwsh
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a version tag on main
         run: |
-          $v = (uv run --locked python src/waitsowi/main.py --version).Split(' ')[1]
-          $pv = uv run --locked python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])'
-          if ($v -ne $pv) { throw 'Version mismatch' }
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw 'Tag mismatch' }
-          "RELEASE_VERSION=$v" >> $env:GITHUB_ENV
-      - name: Verify preinstalled Inno Setup
-        shell: pwsh
-        run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-
-          if (-not (Test-Path $iscc)) {
-              throw "Inno Setup compiler not found: $iscc"
-          }
-
-          Write-Host "Inno Setup compiler: $iscc"
-
-          $version = (Get-Item $iscc).VersionInfo.FileVersion
-          Write-Host "Inno Setup version: $version"
-
-          Split-Path $iscc | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-      - run: ./scripts/build-windows.ps1
-      - name: Test installer
-        shell: pwsh
-        run: |
-          $f = "unsigned/Waitsowi-$env:RELEASE_VERSION-windows-x86_64-setup.exe"
-          $p = Start-Process $f -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="' + $env:RUNNER_TEMP + '\Waitsowi"') -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw 'Installation failed' }
-          $p = Start-Process "$env:RUNNER_TEMP\Waitsowi\Waitsowi.exe" -ArgumentList '--release-self-test' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw 'Installed app self-test failed' }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-unsigned
-          path: unsigned/*.exe
-          if-no-files-found: error
+          set -euo pipefail
+          test "$GITHUB_REF_TYPE" = tag
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+          test -s LICENSE
+          test -s THIRD_PARTY_LICENSES.txt
+  build:
+    needs: validate-tag
+    uses: ./.github/workflows/build.yml
   sign-release:
-    needs: [linux, windows]
-    if: github.ref_type == 'tag' && (github.event_name == 'push' || inputs.sign)
+    needs: [build]
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-22.04
     environment: release-signing
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: linux-appdir
@@ -124,6 +67,8 @@ jobs:
           gpg --batch --verify "$out.asc" "$out"
           gpg --armor --export "$FINGERPRINT" > signed/waitsowi-release-key.asc
           test -s signed/waitsowi-release-key.asc
+          cmp <(gpg --show-keys --with-colons signed/waitsowi-release-key.asc | awk -F: '$1=="fpr" {print $10; exit}') <(printf '%s\n' "$FINGERPRINT")
+          test "$FINGERPRINT" = "$(gpg --show-keys --with-colons waitsowi-release-key.asc | awk -F: '$1=="fpr" {print $10; exit}')"
           unset PRIVATE_KEY APPIMAGETOOL_SIGN_PASSPHRASE
           win="Waitsowi-${GITHUB_REF_NAME#v}-windows-x86_64-setup.exe"
           cp "windows-input/$win" signed/
