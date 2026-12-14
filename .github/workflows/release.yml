@@ -1,7 +1,10 @@
 name: Build signed Waitsowi release
 on:
   push:
-    tags: ['v*']
+    branches:
+      - distribuicao-multiplataforma
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       sign:
@@ -131,6 +134,7 @@ jobs:
           if-no-files-found: error
   draft:
     needs: [sign-release]
+    if: github.ref_type == 'tag' && needs.sign-release.result == 'success'
     runs-on: ubuntu-22.04
     permissions:
       contents: write
