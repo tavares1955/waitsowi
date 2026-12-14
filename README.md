@@ -27,12 +27,12 @@ Although originally motivated by the analysis of weakly electric fish signals, W
 
 ## Download and Installation
 
-Official binaries, when released, are available from [GitHub Releases](https://github.com/tavares1955/waitsowi/releases). The first planned binary release is **0.2.0**. The filenames below refer to that release; check GitHub Releases for availability and newer versions. Python is not required to run the packaged applications.
+Official binaries, when released, are available from [GitHub Releases](https://github.com/tavares1955/waitsowi/releases). The planned binary release is **0.2.1**. The filenames below refer to that release; check GitHub Releases for availability and newer versions. Python is not required to run the packaged applications.
 
-| Platform | Package (0.2.0) |
+| Platform | Package (0.2.1) |
 |---|---|
-| Linux x86-64 | `Waitsowi-0.2.0-x86_64.AppImage` |
-| Windows x86-64 | `Waitsowi-0.2.0-windows-x86_64-setup.exe` |
+| Linux x86-64 | `Waitsowi-0.2.1-x86_64.AppImage` |
+| Windows x86-64 | `Waitsowi-0.2.1-windows-x86_64-setup.exe` |
 | Source | Git clone or source archive from the release |
 
 ### Linux — AppImage (x86-64)
@@ -42,17 +42,17 @@ Download the AppImage, its `.asc` signature and the public key from the same rel
 ```bash
 gpg --show-keys --with-fingerprint waitsowi-release-key.asc
 gpg --import waitsowi-release-key.asc
-gpg --verify Waitsowi-0.2.0-x86_64.AppImage.asc Waitsowi-0.2.0-x86_64.AppImage
+gpg --verify Waitsowi-0.2.1-x86_64.AppImage.asc Waitsowi-0.2.1-x86_64.AppImage
 ```
 
 Only proceed if the signature is valid and belongs to the confirmed release key.
 
 ```bash
-chmod +x Waitsowi-0.2.0-x86_64.AppImage
-./Waitsowi-0.2.0-x86_64.AppImage
+chmod +x Waitsowi-0.2.1-x86_64.AppImage
+./Waitsowi-0.2.1-x86_64.AppImage
 ```
 
-If FUSE is unavailable, use `APPIMAGE_EXTRACT_AND_RUN=1 ./Waitsowi-0.2.0-x86_64.AppImage`. To uninstall, remove the AppImage.
+If FUSE is unavailable, use `APPIMAGE_EXTRACT_AND_RUN=1 ./Waitsowi-0.2.1-x86_64.AppImage`. To uninstall, remove the AppImage.
 
 ### Windows — Inno Setup Installer (x86-64)
 
@@ -61,7 +61,7 @@ Download the installer, its `.asc` signature and the public key. Install GnuPG f
 ```powershell
 gpg --show-keys --with-fingerprint waitsowi-release-key.asc
 gpg --import waitsowi-release-key.asc
-gpg --verify Waitsowi-0.2.0-windows-x86_64-setup.exe.asc Waitsowi-0.2.0-windows-x86_64-setup.exe
+gpg --verify Waitsowi-0.2.1-windows-x86_64-setup.exe.asc Waitsowi-0.2.1-windows-x86_64-setup.exe
 ```
 
 Only run the installer after successfully verifying its signature and signer. Follow the installation wizard.
@@ -150,7 +150,7 @@ Confirm that the intended AppImage is explicitly reported as `OK`.
 On Windows, calculate the installer hash in PowerShell:
 
 ```powershell
-Get-FileHash .\Waitsowi-0.2.0-windows-x86_64-setup.exe -Algorithm SHA256
+Get-FileHash .\Waitsowi-0.2.1-windows-x86_64-setup.exe -Algorithm SHA256
 ```
 
 Compare the result with the corresponding entry in the verified `SHA256SUMS` file. Stop if a signature is invalid, the signer does not match the trusted key, or a checksum differs.

@@ -1,6 +1,6 @@
 # Waitsowi Plugin API
 
-**Software version:** 0.2.0  
+**Software version:** 0.2.1
 **Status:** source-based reference for the public `main` branch inspected on 2026-12-10; API is evolving.
 
 ## 1. Location and discovery

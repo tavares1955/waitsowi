@@ -1,6 +1,6 @@
 # Waitsowi — Release Checklist
 
-Use this checklist for 0.2.0 and every subsequent binary release. Keep a completed copy with the release records. A documentation-only commit does not require a new version or tag.
+Use this checklist for every binary release. Keep a completed copy with the release records. A documentation-only commit does not require a new version or tag.
 
 | Release record | Value |
 | --- | --- |
