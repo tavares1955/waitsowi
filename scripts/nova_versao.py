@@ -64,11 +64,14 @@ def main() -> None:
     new = args.version
     if not new or not re.fullmatch(VERSION, new): parser.error('Supply a stable X.Y.Z version')
     if tuple(map(int,new.split('.'))) <= tuple(map(int,old.split('.'))): parser.error('New version must be greater than current version')
+    if run('git','status','--porcelain'):
+        if args.dry_run:
+            print('WARNING: dirty worktree; preview uses current files, no writes.', file=sys.stderr)
+        else:
+            raise ValueError('Commit or otherwise preserve existing changes first; a clean worktree is required')
     # Check both local and remote tags; network failure is intentionally fatal.
     if run('git','tag','--list',f'v{new}') or run('git','ls-remote','--tags','origin',f'refs/tags/v{new}'):
         raise ValueError(f'Tag v{new} already exists')
-    if run('git','status','--porcelain'):
-        raise ValueError('Commit or otherwise preserve existing changes first; a clean worktree is required')
     escaped = re.escape(old)
     edits: dict[Path,str] = {}
     edits[VP] = replace_one(read(VP), rf'^(__version__\s*:\s*str\s*=\s*["\']){escaped}(["\'])$', new)
@@ -96,8 +99,6 @@ def main() -> None:
     text = text.replace(f'Waitsowi-{old}-',f'Waitsowi-{new}-').replace(f'Package ({old})',f'Package ({new})')
     text = text.replace(f'The first planned binary release is **{old}**.', f'The planned binary release is **{new}**.').replace(f'The planned binary release is **{old}**.',f'The planned binary release is **{new}**.')
     edits[path] = text
-    path = Path('docs/RELEASE_CHECKLIST.md')
-    edits[path] = re.sub(r'Use this checklist for [0-9.]+ and every subsequent binary release', 'Use this checklist for every binary release', read(path))
     path = Path('THIRD_PARTY_LICENSES.txt')
     text = read(path)
     # Only update explicit Waitsowi version labels, never dependency version numbers.
