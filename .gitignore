@@ -6,7 +6,7 @@ dist/
 wheels/
 *.egg-info
 
-docs/
+
 
 # Virtual environments
 .venv/
@@ -24,3 +24,22 @@ SHA256UMS
 .ruff_cache/
 .coverage
 htmlcov/
+
+# Build tools
+appimagetool-*.AppImage
+
+# Generated executables and installers
+*.AppImage
+*.exe
+dist/
+build/
+release/
+
+# Private signing credentials
+*private-key*
+*.key
+*.pem
+*.pfx
+*.p12
+.env
+.env.*
