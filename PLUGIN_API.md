@@ -1,7 +1,7 @@
 # Waitsowi Plugin API
 
-**Software version:** 0.2.1
-**Status:** source-based reference for the public `main` branch inspected on 2026-12-10; API is evolving.
+**Software version:** 0.3.0
+**Status:** source-based reference for the local 0.3.0 release candidate, revised from RC3; API is evolving.
 
 ## 1. Location and discovery
 
@@ -90,9 +90,9 @@ The example deliberately resets calibration after computing calibrated values. O
 
 `module_api.samples(entrada, temporal=False)` requires a nonempty Signal1D and returns calibrated samples. Setting `temporal=True` also requires `dominio == 'tempo'`. It does not by itself guarantee finite sample values.
 
-`second_samples(entrada, outras)` expects exactly one additional Signal1D with matching length, unit, domain and spacing (relative tolerance 1e-9, absolute tolerance zero). It returns its calibrated values. Validate the first signal before calling it. Equal sampling intervals do not establish experimental synchronization.
+`second_samples(entrada, outras)` expects exactly one additional Signal1D with matching length, unit, domain and spacing (relative tolerance 1e-9, absolute tolerance zero). It returns its calibrated values. Validate the first signal before calling it. This helper does not compare `inicio_eixo` or `unidade_eixo`; algorithms requiring aligned coordinates must validate them explicitly. Equal sampling intervals do not establish experimental synchronization.
 
-Use `dataclasses.replace` to preserve relevant metadata when producing derived data. Never modify shared arrays in place. Signal2D arrays can be read-only. When changing domain, spacing or physical units, explicitly update metadata and document the mathematical convention. See [DATA_FORMAT.md](DATA_FORMAT.md).
+Use `dataclasses.replace` to preserve relevant metadata when producing derived data. Never modify shared arrays in place. Signal2D arrays can be read-only. When changing domain, spacing or physical units, explicitly update `dominio`, `intervalo`, `inicio_eixo`, `unidade_eixo` and `unidade` as appropriate. In particular, `replace` retains nonempty axis units, so changing the domain alone does not infer a new unit. Preserve acquisition metadata (`fc_pa`, `fc_pb`, `ganho_amplificador`); digital processing does not change the historical acquisition conditions. Document the mathematical convention. See [DATA_FORMAT.md](DATA_FORMAT.md).
 
 ## 6. Visualization and errors
 
@@ -101,6 +101,8 @@ A viewer receives Signal1D, Signal2D or PulseStats. PulseStats is display data, 
 Use `LocalizedError` for meaningful user-facing failures. Do not silently return plausible-looking numerical results after invalid inputs. Document any intentional None return. Computationally expensive algorithms execute synchronously in the graph; avoid assuming background execution or thread-safe UI access.
 
 ## 7. Compatibility and security
+
+Acquisition metadata (`fc_pb`, `fc_pa`, `ganho_amplificador`) may be NaN when reading historical HDF5 files. Preserve unknown values in derived signals unless a documented operation supplies actual acquisition information. Do not use these metadata as implicit numerical processing parameters.
 
 Plugin identity is `kind`, not the translated label. Saved diagrams also contain the port layout and parameter values. Keep names and parameter keys stable. Changes to port definitions or parameter schemas can cause stubs or rejected diagrams. Add migrations when deliberately changing the contract.
 
@@ -128,8 +130,23 @@ assert r.unidade == s.unidade
 PY
 ```
 
-This is a proposed test, not a recorded test result. Also verify discovery, both interface languages, canceling configuration, invalid inputs, fan-out, saved workflow reopening and numerical accuracy. For scientific algorithms provide references, units, normalization, boundary conditions and reproducible fixtures.
+This is an example test for the proposed plugin, not part of the built-in suite. From the repository root, run the existing mandatory regression suite with `uv run --locked python scripts/testes_cientificos.py`. The runner fails if no tests are discovered or a test fails. Also verify discovery, both interface languages, canceling configuration, invalid inputs, fan-out, saved workflow reopening and numerical accuracy. For scientific algorithms provide references, units, normalization, boundary conditions and reproducible fixtures.
 
 ## 9. Source references
 
 [Repository](https://github.com/tavares1955/waitsowi): `src/waitsowi/module_api.py`, `modules.py`, `model.py`, `plugins/media_zero.py`, `persistence.py`, and README. See [ARCHITECTURE.md](ARCHITECTURE.md). This reference does not certify each existing plugin's numerical correctness.
+
+## Contextual help
+
+A plugin may optionally declare `HELP_ID = 'modulos/my_plugin'`. Otherwise the
+help system derives its identifier from the plugin filename (without `.py`).
+Add matching UTF-8 Markdown pages to `src/waitsowi/help_docs/pt/` and `en/`.
+Use the same identifier and the four section headings of an existing module.
+The offline viewer supports headings, paragraphs and lists; inline links are
+shown as labels, and navigation is through the topic list. The same Markdown
+files have clickable links when rendered by GitHub. Run
+`python scripts/verifica_documentacao.py` before submitting changes.
+
+## Built-in examples in 0.3.0
+
+`Ganho` (`plugins/ganho.py`) multiplies calibrated samples by `ganho` (default 2.0), resets calibration to identity and preserves the axis and acquisition metadata. `Energia Acumulada` integrates squared calibrated temporal samples using the trapezoidal rule, starts at zero at the first sample, preserves the axis, and changes the value unit to the squared input unit times seconds. Neither plugin changes acquisition filter metadata. Both have bilingual help and regression tests.

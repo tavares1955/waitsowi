@@ -118,17 +118,7 @@ def git_release(v):
     require(not nv.run('git','ls-remote','--tags','origin',f'refs/tags/v{v}'), 'Remote tag already exists')
 
 def unit_tests(a):
-    if not (ROOT/'tests').is_dir():
-        a.warn('No tests directory; scientific regression coverage not verified')
-        return
-    def execute():
-        suite = unittest.defaultTestLoader.discover(str(ROOT/'tests'))
-        if not suite.countTestCases():
-            a.warn('No unittest tests discovered; check whether pytest is required')
-            return
-        result = unittest.TextTestRunner(verbosity=2).run(suite)
-        require(result.wasSuccessful(), 'Unit tests failed')
-    a.test('Existing unittest suite', execute)
+    a.command('Scientific regression tests', sys.executable, 'scripts/testes_cientificos.py')
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -145,6 +135,7 @@ def main():
     a.test('Changelog', lambda: changelog(v,args.release))
     a.test('Required distribution files', required_files)
     a.test('Python syntax', syntax)
+    a.command('Bilingual documentation', sys.executable, 'scripts/verifica_documentacao.py')
     a.command('Dependency lock', 'uv','lock','--check')
     a.command('Git unstaged diff', 'git','diff','--check')
     a.command('Git staged diff', 'git','diff','--cached','--check')

@@ -314,3 +314,22 @@ EN.update({
 EN.update({'Módulos': 'Modules', 'Pesquisar módulos': 'Search modules', 'Inserir módulo': 'Insert module', 'Nenhum módulo encontrado.': 'No modules found.', 'Selecione um módulo e pressione Enter ou dê um duplo clique.': 'Select a module and press Enter or double-click.', 'Entrada e saída': 'Input and output', 'Geradores': 'Generators', 'Pré-processamento': 'Preprocessing', 'Operações matemáticas': 'Mathematical operations', 'Filtros digitais': 'Digital filters', 'Análise temporal': 'Time-domain analysis', 'Análise espectral': 'Spectral analysis', 'Análise tempo-frequência': 'Time-frequency analysis', 'Correlação': 'Correlation', 'Estatística': 'Statistics', 'Visualização': 'Visualization', 'Não classificados': 'Uncategorized', 'Mostrar biblioteca': 'Show library', 'Ocultar biblioteca': 'Hide library'})
 
 EN['Mostrar/ocultar biblioteca'] = 'Show/hide library'
+
+# Integral acumulada da energia do sinal temporal.
+EN.update({
+    'Energia Acumulada': 'Cumulative Energy',
+    'A energia acumulada excede a faixa numérica.':
+        'Cumulative energy exceeds the numerical range.',
+})
+
+EN.update({
+    'Ajuda': 'Help', 'Ajuda do Waitsowi': 'Waitsowi Help',
+    'Primeiros passos': 'Getting started', 'Manual do usuário': 'User manual',
+    'Exemplos de processamento': 'Processing examples', 'Fundamentos teóricos': 'Theoretical background',
+    'Atalhos de teclado e mouse': 'Keyboard and mouse shortcuts', 'Como citar o Waitsowi': 'How to cite Waitsowi',
+    'Ajuda sobre este módulo': 'Help for this module', 'Repositório GitHub': 'GitHub repository',
+    'Relatar um problema': 'Report an issue', 'Sobre o Waitsowi': 'About Waitsowi',
+    'Documentação específica indisponível.': 'Specific documentation unavailable.', 'Fechar': 'Close',
+})
+
+EN['Autocorrelação'] = 'Autocorrelation'

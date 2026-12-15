@@ -55,7 +55,7 @@ OPTS=(--mode=onefile --enable-plugin=tk-inter
       --assume-yes-for-downloads "--jobs=$JOBS"
       "--output-dir=$BUILD" --output-filename=waitsowi.bin
       "--report=$BUILD/nuitka-report.xml")
-for d in assets resources imagens icons locales translations examples; do
+for d in assets resources imagens icons locales translations examples help_docs; do
     [[ ! -d "$d" ]] || OPTS+=("--include-data-dir=$SRC/$d=$d")
 done
 for f in "$SRC"/*.png "$SRC"/*.ico "$SRC"/*.svg "$SRC"/*.json "$SRC"/*.mo; do

@@ -14,6 +14,7 @@ from i18n import LocalizedError
 
 FORMAT = 'waitsowi.signal1d'
 VERSION = 1
+UNKNOWN_ACQUISITION_FIELDS = frozenset(('fc_pb', 'fc_pa', 'ganho_amplificador'))
 
 
 def save_signal(path: str | Path, signal: Signal) -> None:
@@ -28,7 +29,8 @@ def save_signal(path: str | Path, signal: Signal) -> None:
                 _write_2d(f, signal)
             else:
                 _write_1d(f, signal)
-        with open(name, 'rb') as stream:
+        # Windows requires a writable descriptor for os.fsync (CRT _commit).
+        with open(name, 'r+b') as stream:
             os.fsync(stream.fileno())
         os.replace(name, target)
     finally:
@@ -69,6 +71,11 @@ def _read_1d(f: h5py.Group) -> Signal1D:
         if name == 'valores':
             continue
         if name not in g.attrs:
+            if name in ('inicio_eixo', 'unidade_eixo'):
+                continue  # arquivos anteriores à generalização do eixo
+            if name in UNKNOWN_ACQUISITION_FIELDS:
+                kwargs[name] = float('nan')  # unknown, not current acquisition defaults
+                continue
             raise LocalizedError('Metadados HDF5 incompletos.')
         value = g.attrs[name]
         if isinstance(value, np.generic):

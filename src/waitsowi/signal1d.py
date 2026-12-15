@@ -14,7 +14,7 @@ def _empty_values() -> NDArray[np.float64]:
 @dataclass(slots=True, eq=False)
 class signal1D:
     #  indição de versão da classe
-    versao: int = 1 
+    versao: int = 1
     dominio: str = "tempo"
 
     # Dados adquiridos
@@ -26,9 +26,12 @@ class signal1D:
     # Parâmetros de aquisição
     resolucao: int = 12
     intervalo: float = 0.001
-    fc_pb: float = 20   # frequencia de corte passa baixo e passa alto em Hz
-    fc_pa: float = 5000
+    fc_pb: float = 5000.0  # Frequência de corte passa-baixas (Hz)
+    fc_pa: float = 20.0    # Frequência de corte passa-altas (Hz)
 
+    # para atender a autocorrelação e correlação
+    inicio_eixo: float = 0.0
+    unidade_eixo: str = ""
     # Parâmetros de calibração
     inclinacao: float = 1.0
     offset: float = 0.0
@@ -47,6 +50,13 @@ class signal1D:
     campo3: str = ""
 
     def __post_init__(self) -> None:
+        # Inferir a unidade apenas quando não foi informada explicitamente.
+        if not self.unidade_eixo:
+            self.unidade_eixo = {
+                "tempo": "s",
+                "frequencia": "Hz",
+                "deslocamento": "s",
+            }.get(self.dominio, "")
 
         self.valores = np.asarray(
             self.valores,
@@ -61,6 +71,14 @@ class signal1D:
 
         if self.resolucao <= 0:
             raise LocalizedError("A resolução deve ser positiva.")
+
+    @property
+    def eixo(self) -> NDArray[np.float64]:
+        return self.inicio_eixo + np.arange(
+        self.numero_amostras,
+        dtype=np.float64
+        ) * self.intervalo
+
 
     @property
     def numero_amostras(self) -> int:
@@ -84,11 +102,8 @@ class signal1D:
 
     @property
     def tempo(self) -> NDArray[np.float64]:
-        """Vetor contendo os instantes de amostragem."""
-        return np.arange(
-            self.numero_amostras,
-            dtype=np.float64
-        ) * self.intervalo
+        return self.eixo
+
 
     @property
     def valores_calibrados(self) -> NDArray[np.float64]:

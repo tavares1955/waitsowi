@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync --locked
+      - run: uv sync --locked --python 3.12
       - run: sudo apt-get update && sudo apt-get install -y gcc g++ patchelf libfuse2 libgl1 libxkbcommon0
       - name: Validate version
         run: |
@@ -24,12 +24,14 @@ jobs:
       - run: APPIMAGE_EXTRACT_AND_RUN=1 "dist/Waitsowi-$RELEASE_VERSION-x86_64.AppImage" --release-self-test
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: linux-unsigned
           path: dist/Waitsowi-*.AppImage
           if-no-files-found: error
       - run: tar -C .build-waitsowi -cf "$RUNNER_TEMP/appdir.tar" Waitsowi.AppDir
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: linux-appdir
           path: ${{ runner.temp }}/appdir.tar
   windows:
@@ -37,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync --locked
+      - run: uv sync --locked --python 3.12
       - shell: pwsh
         run: |
           $v = (uv run --locked python src/waitsowi/main.py --version).Split(' ')[1]
@@ -62,6 +64,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'Installed app self-test failed' }
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: windows-unsigned
           path: unsigned/*.exe
           if-no-files-found: error

@@ -1,9 +1,9 @@
 # Waitsowi Data Formats
 
-**Software version:** 0.2.1
+**Software version:** 0.3.0
 **HDF5 schema:** 1  
 **JSON diagram schema:** 2  
-**Status:** implementation reference from public `main` inspected on 2026-12-10.
+**Status:** implementation reference for the local 0.3.0 release candidate, revised for RC5.
 
 ## 1. Signal1D
 
@@ -16,8 +16,10 @@
 | `valores` | float64 ndarray | empty | Sample vector |
 | `resolucao` | int | 12 | ADC resolution in bits |
 | `intervalo` | float | 0.001 | Uniform spacing; seconds for time data |
-| `fc_pb` | float | 20 | Acquisition low-pass cutoff metadata, Hz |
-| `fc_pa` | float | 5000 | Acquisition high-pass cutoff metadata, Hz |
+| `fc_pb` | float | 5000.0 | Acquisition low-pass cutoff metadata, Hz |
+| `fc_pa` | float | 20.0 | Acquisition high-pass cutoff metadata, Hz |
+| `inicio_eixo` | float | 0.0 | Coordinate of the first sample |
+| `unidade_eixo` | str | inferred | Coordinate unit: s for tempo/deslocamento, Hz for frequencia; empty for other domains unless supplied |
 | `inclinacao` | float | 1.0 | Linear calibration slope |
 | `offset` | float | 0.0 | Linear calibration intercept |
 | `unidade` | str | V | Physical value unit |
@@ -28,11 +30,11 @@
 | `pesquisador` | str | empty | Researcher |
 | `campo1`, `campo2`, `campo3` | str | empty | Free metadata |
 
-The cutoff defaults above are literal values from the implementation. Their apparent reversal relative to a typical band-pass acquisition configuration deserves verification by the maintainer; the constructor does not enforce cutoff ordering.
+The corrected defaults describe a nominal acquisition passband from 20 Hz (high-pass) to 5000 Hz (low-pass). These are acquisition metadata, not digital filter settings, and are not evidence of actual experimental conditions. The constructor does not enforce cutoff ordering. Existing HDF5 attributes and explicit constructor values are preserved, even if they contain the former reversed defaults. Review acquisition records before correcting historical metadata; no automatic swap is performed.
 
 ### Coordinates and calibration
 
-For N samples and spacing Δ, the `tempo` property returns coordinates iΔ for i = 0,...,N−1. It always starts at zero. The inspected class does **not** define a configurable axis origin, separate axis unit or explicit nonuniform coordinates. `dominio` distinguishes domains but does not itself change the coordinate formula. A centered lag axis or nonzero initial frequency cannot be represented faithfully through this property alone. Do not assume an earlier proposal for a generalized axis was implemented.
+For N samples and spacing Δ, `eixo` returns `inicio_eixo + i * intervalo` for i = 0,...,N−1. The legacy `tempo` property is an alias for `eixo`. Missing or empty axis units are inferred from the domain: `tempo` and `deslocamento` use seconds, `frequencia` uses Hz. Explicit nonempty units are preserved. The axis supports uniform spacing only, including negative initial lags and nonzero initial frequencies. The sample value unit (`unidade`) is independent of the coordinate unit (`unidade_eixo`).
 
 For temporal data, `frequencia_amostragem` = 1/Δ, `frequencia_nyquist` = 1/(2Δ), and `duracao` = NΔ (nominal duration, distinct from the last sample coordinate). These names are time-specific; do not interpret them as Hz or seconds for non-temporal data. `numero_amostras` gives N.
 
@@ -71,9 +73,9 @@ The helper `plugins/_hdf5.py` provides `save_signal(path, signal)` and `load_sig
 /signal1d/valores              float64 [N]
 ```
 
-Here `@` denotes an HDF5 attribute, not a dataset. The metadata table in section 1 specifies every required group attribute. Dates are stored as YYYY-MM-DD; string attributes use text encoding supported by h5py. Nonempty arrays are written with gzip level 4, shuffle and Fletcher32; empty arrays omit these options. The reader requires an eight-byte floating dataset of rank one and every current dataclass metadata attribute. Extra attributes are not used by the constructor.
+Here `@` denotes an HDF5 attribute, not a dataset. The metadata table in section 1 lists the group attributes; `inicio_eixo`, `unidade_eixo`, `fc_pb`, `fc_pa` and `ganho_amplificador` are optional when reading older files. Dates are stored as YYYY-MM-DD; string attributes use text encoding supported by h5py. Nonempty arrays are written with gzip level 4, shuffle and Fletcher32; empty arrays omit these options. The reader requires an eight-byte floating dataset of rank one and all current dataclass metadata attributes except the five optional attributes listed above. Missing axis attributes fall back to the class defaults; missing acquisition cutoff and gain attributes become IEEE NaN. Extra attributes are not used by the constructor.
 
-**Compatibility warning:** adding dataclass fields without migration can break reading older HDF5 files even when the file's `format_version` is unchanged. In particular, the inspected reader requires the acquisition cutoff and gain metadata listed above. Defaults in the dataclass do not make missing file attributes optional.
+**Backward compatibility:** schema version 1 is retained. Missing `fc_pb`, `fc_pa` or `ganho_amplificador` means unknown, represented by IEEE NaN in memory and in newly saved files. Existing values are preserved independently. Loading does not modify the source file. The same rules apply to Signal1D metadata nested in Signal2D. The metadata editor accepts `nan` only for these three fields and displays it as unknown; absent attributes remain absent until explicitly edited or the signal is exported. Required metadata and unsupported schema versions are still rejected. This compatibility applies to native Waitsowi schema-1 files, not arbitrary HDF5 layouts.
 
 ### Signal2D layout
 
@@ -154,8 +156,8 @@ The reader accepts versions 1 and 2. Version 1 port layouts are inferred using l
 
 ## 5. Reproducible research archives
 
-Store the original HDF5 dataset, diagram JSON, exact Git revision and software version, dependency lockfile, configuration and any external paths/parameters. Retain calibration and acquisition metadata; distinguish raw and derived data. Record transformations, units and statistical conventions in the research protocol. The current schema does not automatically provide full provenance or arbitrary coordinate axes. Validate round-trip equality, calibration, shapes and metadata before relying on archived results.
+Store the original HDF5 dataset, diagram JSON, exact Git revision and software version, dependency lockfile, configuration and any external paths/parameters. Retain calibration and acquisition metadata; distinguish raw and derived data. Record transformations, units and statistical conventions in the research protocol. The current schema supports uniform axes with configurable origin and unit, but does not automatically provide full provenance or arbitrary nonuniform coordinate axes. Validate round-trip equality, calibration, shapes and metadata before relying on archived results.
 
 ## 6. Source references and limitations
 
-[Repository](https://github.com/tavares1955/waitsowi): `src/waitsowi/signal1d.py`, `signal2d.py`, `plugins/_hdf5.py`, `persistence.py`, `model.py`, and `module_api.py`. The documented schema was inspected in source, not tested against a representative collection of historical HDF5 files. See [ARCHITECTURE.md](ARCHITECTURE.md) and [PLUGIN_API.md](PLUGIN_API.md).
+[Repository](https://github.com/tavares1955/waitsowi): `src/waitsowi/signal1d.py`, `signal2d.py`, `plugins/_hdf5.py`, `persistence.py`, `model.py`, and `module_api.py`. Regression tests cover simulated historical files, partial acquisition metadata, round trips, metadata editing and nested wavelet origins. A representative collection of actual historical files has not yet been tested. See [ARCHITECTURE.md](ARCHITECTURE.md) and [PLUGIN_API.md](PLUGIN_API.md).

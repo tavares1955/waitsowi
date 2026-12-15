@@ -1,0 +1,25 @@
+# Autocorrelação
+
+## Descrição
+
+Compara um sinal consigo mesmo em diferentes deslocamentos, útil para periodicidade. Nesta base há incompatibilidade conhecida com campos do Signal1D.
+
+## Entradas e saídas
+
+Entradas: 1. Saídas: 1. Conecte os sinais necessários e execute as fontes do diagrama.
+
+## Configuração
+
+Abra a configuração com duplo clique. Confira os parâmetros e unidades antes de executar.
+
+Valores iniciais (ajuste conforme o experimento):
+
+- metodo: normalizada_global
+- remover_media: 1
+- lag_maximo: 0.0
+- sobreposicao_minima: 3
+- lags_positivos: 0
+
+## Exemplo
+
+Use um registro ou sinal sintético conhecido e confira o resultado no visualizador.

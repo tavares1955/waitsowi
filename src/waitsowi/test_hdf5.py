@@ -17,6 +17,86 @@ class HDF5Tests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.path = Path(self.tmp.name) / 'sinal.h5'
 
+    def test_default_cutoffs(self):
+        s = Signal1D()
+        self.assertEqual(s.fc_pa, 20.0)
+        self.assertEqual(s.fc_pb, 5000.0)
+        save_signal(self.path, s)
+        restored = load_signal(self.path)
+        self.assertEqual(restored.fc_pa, 20.0)
+        self.assertEqual(restored.fc_pb, 5000.0)
+
+    def test_legacy_missing_acquisition_and_axis(self):
+        s = Signal1D(valores=[1., 2., 3.], inclinacao=2., offset=3.)
+        save_signal(self.path, s)
+        with h5py.File(self.path, 'a') as f:
+            for name in ('fc_pb', 'fc_pa', 'ganho_amplificador', 'inicio_eixo', 'unidade_eixo'):
+                del f['signal1d'].attrs[name]
+        original = self.path.read_bytes()
+        r = load_signal(self.path)
+        self.assertEqual(self.path.read_bytes(), original)
+        self.assertEqual(r.unidade_eixo, 's')
+        self.assertEqual(r.inicio_eixo, 0.)
+        np.testing.assert_array_equal(r.valores_calibrados, [5., 7., 9.])
+        for name in ('fc_pb', 'fc_pa', 'ganho_amplificador'):
+            self.assertTrue(np.isnan(getattr(r, name)))
+        copy = self.path.with_name('copy.h5')
+        save_signal(copy, r)
+        restored = load_signal(copy)
+        for name in ('fc_pb', 'fc_pa', 'ganho_amplificador'):
+            self.assertTrue(np.isnan(getattr(restored, name)))
+
+    def test_legacy_partial_metadata(self):
+        save_signal(self.path, Signal1D(dominio='frequencia', fc_pb=20., fc_pa=5000., ganho_amplificador=42.))
+        with h5py.File(self.path, 'a') as f:
+            del f['signal1d'].attrs['fc_pb']
+            del f['signal1d'].attrs['unidade_eixo']
+        r = load_signal(self.path)
+        self.assertTrue(np.isnan(r.fc_pb))
+        self.assertEqual(r.fc_pa, 5000.)
+        self.assertEqual(r.ganho_amplificador, 42.)
+        self.assertEqual(r.unidade_eixo, 'Hz')
+
+    def test_legacy_editor(self):
+        from edita_hdf5 import EditorHDF5
+        save_signal(self.path, Signal1D(fc_pa=float('nan'), fc_pb=float('nan')))
+        with h5py.File(self.path, 'a') as f:
+            del f['signal1d'].attrs['ganho_amplificador']
+        editor = EditorHDF5(self.path)
+        self.assertIsNone(editor.consultar('ganho_amplificador'))
+        self.assertTrue(np.isnan(editor.consultar('fc_pa')))
+        editor.atualizar('fc_pa', 'nan')
+        self.assertEqual(editor.alterados, ())
+        editor.atualizar('fc_pa', 20.)
+        editor.atualizar('ganho_amplificador', 42.)
+        editor.salvar()
+        r = load_signal(self.path)
+        self.assertEqual(r.fc_pa, 20.)
+        self.assertEqual(r.ganho_amplificador, 42.)
+        self.assertTrue(np.isnan(r.fc_pb))
+        with self.assertRaises(ValueError):
+            editor.atualizar('intervalo', 'nan')
+        with self.assertRaises(ValueError):
+            editor.atualizar('fc_pb', 'inf')
+
+    def test_legacy_wavelet_origin(self):
+        from plugins._wavelet import cwt, inversa
+        s = Signal1D(valores=np.sin(2*np.pi*100*np.arange(1000)/1000))
+        save_signal(self.path, cwt(s, 30, 200, 16, 1.5, 1.))
+        with h5py.File(self.path, 'a') as f:
+            for name in ('fc_pb', 'fc_pa', 'ganho_amplificador'):
+                del f['signal2d/origem/signal1d'].attrs[name]
+        r = inversa(load_signal(self.path))
+        np.testing.assert_allclose(r.valores, s.valores, atol=1e-11)
+        self.assertTrue(np.isnan(r.ganho_amplificador))
+
+    def test_unknown_schema_rejected(self):
+        save_signal(self.path, Signal1D())
+        with h5py.File(self.path, 'a') as f:
+            f.attrs['format_version'] = 999
+        with self.assertRaises(LocalizedError):
+            load_signal(self.path)
+
     def test_roundtrip(self):
         s = Signal1D(valores=[1., -2., np.nan, np.inf], dominio='frequencia',
             resolucao=16, intervalo=.125, fc_pb=3.5, fc_pa=123.5,

@@ -15,6 +15,8 @@ import h5py
 Caminho: TypeAlias = str | Path
 Valor: TypeAlias = str | int | float | date
 
+UNKNOWN_ACQUISITION_FIELDS = frozenset(('fc_pb', 'fc_pa', 'ganho_amplificador'))
+
 CAMPOS: dict[str, tuple[type, str]] = {
     'dominio': (str, 'Domínio do sinal'),
     'resolucao': (int, 'Resolução do conversor A/D (bits)'),
@@ -68,6 +70,8 @@ def _converter(campo: str, valor: Valor) -> Valor:
             raise ValueError('A resolução deve ser positiva.')
         return numero
     numero_float = float(str(valor).replace(',', '.'))
+    if campo in UNKNOWN_ACQUISITION_FIELDS and math.isnan(numero_float):
+        return numero_float
     if not math.isfinite(numero_float):
         raise ValueError('O valor deve ser finito.')
     if campo == 'intervalo' and numero_float <= 0:
@@ -127,7 +131,9 @@ class EditorHDF5:
 
     def atualizar(self, campo: str, valor: Valor) -> None:
         convertido = _converter(campo, valor)
-        if convertido == self._original[campo]:
+        original = self._original[campo]
+        if convertido == original or (isinstance(convertido, float) and math.isnan(convertido)
+                                      and isinstance(original, float) and math.isnan(original)):
             self._pendentes.pop(campo, None)
         else:
             self._pendentes[campo] = convertido
@@ -155,7 +161,8 @@ class EditorHDF5:
                 for campo, valor in self._pendentes.items():
                     attrs[campo] = valor.isoformat() if isinstance(valor, date) else valor
                 h5.flush()
-            with temporario.open('rb') as f:
+            # Use a writable descriptor for cross-platform fsync.
+            with temporario.open('r+b') as f:
                 os.fsync(f.fileno())
             if _assinatura(self.arquivo) != self._assinatura:
                 raise RuntimeError('Arquivo alterado externamente durante a gravação.')
@@ -180,6 +187,8 @@ def consultar_campo(arquivo: Caminho, campo: str) -> Valor | None:
 def _mostrar(valor: Valor | None) -> str:
     if valor is None:
         return '(ausente)'
+    if isinstance(valor, float) and math.isnan(valor):
+        return '(desconhecido)'
     if isinstance(valor, date):
         return valor.strftime('%d/%m/%Y')
     return repr(valor) if isinstance(valor, str) else str(valor)
@@ -209,7 +218,7 @@ def editar_interativamente(arquivo: Caminho) -> None:
                 raise ValueError('Opção inválida.')
             campo = campos[indice - 1]
             print(CAMPOS[campo][1])
-            entrada = input('Novo valor (Enter mantém; /vazio limpa texto): ')
+            entrada = input('Novo valor (Enter mantém; /vazio limpa texto; nan = aquisição desconhecida): ')
             if entrada == '':
                 continue
             if entrada == '/vazio' and CAMPOS[campo][0] is str:

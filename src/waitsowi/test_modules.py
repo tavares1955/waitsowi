@@ -27,10 +27,10 @@ class Tests(unittest.TestCase):
         with self.assertRaises(LocalizedError): g.connect(b.id,a.id,0)
     def test_catalog(self) -> None:
         from model import CATALOG
-        g=Graph(); src=Signal1D(valores=np.sin(np.arange(1000)*.1))
+        src=Signal1D(valores=np.sin(np.arange(1000)*.1))
         for k,n in CATALOG.items():
             if k.startswith('Entrada') or k in ('Lê HDF5', 'Salva HDF5'): continue
-            b=g.add(k,0,0)
+            b=Graph().add(k,0,0)
             entrada = cwt(src,10,250,32,1.5,1.) if k in ('Potência wavelet','Reconstrói wavelet','Visualiza escalograma') else src
             result=b.funcao_executiva(*([entrada]*n),viewer=lambda s:None)
             if k=='Wavelet CWT': self.assertIsInstance(result,Signal2D)

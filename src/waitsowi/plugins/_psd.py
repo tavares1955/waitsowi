@@ -80,5 +80,5 @@ class PSDBase(ModuleBase):
             raise LocalizedError('A PSD contém valores não finitos.')
         unit = entrada.unidade.strip()
         return replace(entrada, valores=y, intervalo=float(f[1]-f[0]),
-                       dominio='frequencia', inclinacao=1.0, offset=0.0,
+                       dominio='frequencia', inicio_eixo=0.0, unidade_eixo='Hz', inclinacao=1.0, offset=0.0,
                        unidade=f'({unit})²/Hz' if unit and unit != 'V' else ('V²/Hz' if unit else '1/Hz'))
