@@ -55,9 +55,14 @@ OPTS=(--mode=onefile --enable-plugin=tk-inter
       --assume-yes-for-downloads "--jobs=$JOBS"
       "--output-dir=$BUILD" --output-filename=waitsowi.bin
       "--report=$BUILD/nuitka-report.xml")
-for d in assets resources imagens icons locales translations examples help_docs; do
-    [[ ! -d "$d" ]] || OPTS+=("--include-data-dir=$SRC/$d=$d")
+for d in assets resources imagens icons locales translations examples; do
+    [[ ! -d "$SRC/$d" ]] || OPTS+=("--include-data-dir=$SRC/$d=$d")
 done
+# A ajuda contextual é obrigatória na distribuição.
+for lang in pt en; do
+    [[ -f "$SRC/help_docs/$lang/index.md" ]] || fail "Ajuda ausente: $lang/index.md"
+done
+OPTS+=("--include-data-dir=$SRC/help_docs=help_docs")
 for f in "$SRC"/*.png "$SRC"/*.ico "$SRC"/*.svg "$SRC"/*.json "$SRC"/*.mo; do
     [[ ! -f "$f" ]] || OPTS+=("--include-data-files=$f=${f##*/}")
 done
@@ -66,6 +71,7 @@ echo '[2/4] Compilando com Nuitka...'
 rm -f -- "$BUILD/waitsowi.bin"
 (cd "$SRC"; "${RUN[@]}" python -m nuitka "${OPTS[@]}" "$SRC/main.py")
 [[ -x "$BUILD/waitsowi.bin" ]] || fail 'Executável não gerado.'
+"$BUILD/waitsowi.bin" --release-self-test
 install -m 755 "$BUILD/waitsowi.bin" "$DIST/waitsowi.bin"
 
 echo '[3/4] Preparando AppDir...'
