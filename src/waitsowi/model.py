@@ -162,6 +162,13 @@ class Graph:
             self.buffers.clear()
             raise
 
+    def correlation_status(self, bid: str) -> str:
+        block = self.blocks[bid]
+        if block.kind != 'Correlação' or block.is_stub:
+            return 'normal'
+        connected = {e.input_index for e in self.edges.values() if e.target == bid}
+        return 'waiting' if len(connected) < block.inputs or self.buffers.get(bid) else 'normal'
+
     def remove_block(self, bid: str) -> None:
         self.buffers.clear()
         self.edges = {k:e for k,e in self.edges.items() if bid not in (e.source,e.target)}

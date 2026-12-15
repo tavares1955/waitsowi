@@ -20,5 +20,5 @@ class Plugin(ModuleBase):
         y = np.abs(np.fft.rfft(x)) / x.size
         if x.size > 1:
             y[1:-1 if x.size % 2 == 0 else None] *= 2
-        return replace(entrada, valores=y, intervalo=fs / x.size, inclinacao=1.0, offset=0.0, dominio='frequencia')
+        return replace(entrada, valores=y, intervalo=fs / x.size, inclinacao=1.0, offset=0.0, dominio='frequencia', inicio_eixo=0.0, unidade_eixo='Hz')
 

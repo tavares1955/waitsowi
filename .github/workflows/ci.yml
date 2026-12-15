@@ -49,7 +49,7 @@ jobs:
         run: uv lock --check
 
       - name: Synchronize Python environment
-        run: uv sync --locked
+        run: uv sync --locked --python 3.12
 
       - name: Verify Python syntax
         run: uv run --locked python -m compileall -q src scripts
@@ -66,12 +66,5 @@ jobs:
       - name: Application release self-test
         run: uv run --locked python src/waitsowi/main.py --release-self-test
 
-      - name: Existing unittest suite (if present)
-        shell: bash
-        run: |
-          if [ -d tests ]; then
-            uv run --locked python -m unittest discover -s tests -v
-          else
-            echo "::warning::Scientific regression tests not yet available"
-          fi
-
+      - name: Scientific regression tests
+        run: uv run --locked python scripts/testes_cientificos.py

@@ -1,5 +1,35 @@
 # Changelog
 
+## [Unreleased]
+
+## [0.3.0]
+
+### Added
+
+- Bilingual offline Markdown help, contextual F1 and documentation checks.
+
+- Cumulative Energy time-domain plugin with calibrated trapezoidal integration, Portuguese/English localization and numerical regression tests.
+
+### Fixed
+
+- Corrected default acquisition cutoff metadata: high-pass 20 Hz and low-pass 5000 Hz; existing saved values are not rewritten.
+- Added a regression test for the corrected defaults and their HDF5 round trip.
+- Updated the technical data-format, plugin API, architecture and integration documentation.
+- Restored the original Gain plugin supplied by the maintainer, retaining the preprocessing category and bilingual help.
+- Added dedicated Gain regression tests for calibration, metadata, zero and negative gains, registration and invalid inputs.
+- Inferred missing axis units for time, frequency and lag signals.
+- Made scientific regression tests mandatory in CI and release audits.
+- Corrected catalog test isolation.
+
+- Restored reading of older HDF5 records with missing acquisition metadata using NaN for unknown values; preserved existing attributes and source files.
+- Updated the metadata editor, bilingual HDF5 help and regression tests, including nested Signal2D origins.
+
+### Known limitations
+
+- Backward compatibility covers native schema-1 files missing acquisition cutoff/gain or axis metadata; unrelated historical layouts remain unsupported unless separately validated.
+- Historical cutoff metadata must be checked against acquisition records.
+- Python 3.12 is recommended for development; release scripts require at least Python 3.11.
+
 ## [0.2.1]
 
 ### Added

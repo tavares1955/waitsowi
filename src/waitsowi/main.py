@@ -13,6 +13,15 @@ if __name__ == "__main__" and sys.argv[1:] == ["--release-self-test"]:
     if not expected or ERRORS or len(REGISTRY) != len(expected):
         print(f"Plugin discovery failed: {ERRORS}", file=sys.stderr)
         raise SystemExit(1)
+    from help_system import PAGES, read_topic, module_topic
+    try:
+        for language in ('pt', 'en'):
+            for topic in (*PAGES, *(module_topic(cls) for cls in REGISTRY.values())):
+                if not read_topic(topic, language).startswith('# '):
+                    raise ValueError(topic)
+    except (OSError, ValueError) as exc:
+        print(f'Help self-test failed: {exc}', file=sys.stderr)
+        raise SystemExit(1)
     raise SystemExit(0)
 
 import tkinter as tk
@@ -32,6 +41,8 @@ from signal1d import Signal1D
 from signal2d import Signal2D
 from module_api import Signal, DisplayData
 from pulse_stats import PulseStats
+from help_system import open_help, module_topic
+import webbrowser
 
 
 class Editor(ctk.CTk):
@@ -137,6 +148,7 @@ class Editor(ctk.CTk):
         self.canvas.bind('<Double-Button-1>', self.double_click)
         self.bind('<Delete>', self.delete_event)
         self.bind('<Escape>',self.cancel)
+        self.bind('<F1>', self.context_help)
         self.draw()
         self.after(1500, self.poll_plugins)
 
@@ -214,7 +226,18 @@ class Editor(ctk.CTk):
 
     def context_menu(self, event: tk.Event) -> str:
         position = self.xy(event)
-        if self.pending or self.drag or self.pick(*position):
+        hit = self.pick(*position)
+        if not self.pending and not self.drag and hit and hit[0] == 'block':
+            self.stop_click()
+            self.selected = hit
+            self.draw()
+            menu = self.context_help_menu
+            menu.delete(0, 'end')
+            menu.add_command(label=tr('Ajuda sobre este módulo'), command=self.context_help)
+            try: menu.tk_popup(event.x_root, event.y_root)
+            finally: menu.grab_release()
+            return 'break'
+        if self.pending or self.drag or hit:
             self.cancel()
             return 'break'
         self.stop_click()
@@ -284,7 +307,40 @@ class Editor(ctk.CTk):
         self.modules_menu = tk.Menu(self.menu_bar, tearoff=False)
         self.menu_bar.add_cascade(label=tr('Módulos'), menu=self.modules_menu)
         self.context_modules_menu = tk.Menu(self, tearoff=False)
+        self.context_help_menu = tk.Menu(self, tearoff=False)
+        self.help_menu = tk.Menu(self.menu_bar, tearoff=False)
+        self.menu_bar.add_cascade(label=tr('Ajuda'), menu=self.help_menu)
+        self.populate_help_menu()
         tk.Tk.configure(self, menu=self.menu_bar)
+
+    def show_help_topic(self, topic='index'):
+        try:
+            open_help(self, topic)
+        except (OSError, ValueError) as exc:
+            self.show_info(tr('Ajuda'), tr('Documentação específica indisponível.'))
+
+    def context_help(self, event=None):
+        self.stop_click()
+        topic = 'index'
+        if self.selected and self.selected[0] == 'block':
+            block = self.graph.blocks.get(self.selected[1])
+            cls = REGISTRY.get(block.kind) if block else None
+            if cls is not None: topic = module_topic(cls)
+        self.show_help_topic(topic)
+        return 'break'
+
+    def populate_help_menu(self):
+        menu = self.help_menu
+        menu.delete(0, 'end')
+        for label, topic in [('Primeiros passos','primeiros_passos'), ('Manual do usuário','index'),
+                             ('Exemplos de processamento','exemplos'), ('Fundamentos teóricos','fundamentos'),
+                             ('Atalhos de teclado e mouse','interface'), ('Como citar o Waitsowi','citacao')]:
+            menu.add_command(label=tr(label), command=lambda t=topic: self.show_help_topic(t))
+        menu.add_command(label=tr('Ajuda sobre este módulo'), accelerator='F1', command=self.context_help)
+        menu.add_separator()
+        menu.add_command(label=tr('Repositório GitHub'), command=lambda: webbrowser.open('https://github.com/tavares1955/waitsowi'))
+        menu.add_command(label=tr('Relatar um problema'), command=lambda: webbrowser.open('https://github.com/tavares1955/waitsowi/issues'))
+        menu.add_command(label=tr('Sobre o Waitsowi'), command=lambda: self.show_info(tr('Sobre o Waitsowi'), f'Waitsowi {__version__} — BSD-3-Clause'))
 
     def select_english(self) -> None:
         self.change_language('en')
@@ -299,6 +355,8 @@ class Editor(ctk.CTk):
         self.menu_bar.entryconfigure(0, label=tr('Arquivo'))
         self.menu_bar.entryconfigure(1, label=tr('Configuração'))
         self.menu_bar.entryconfigure(2, label=tr('Módulos'))
+        self.menu_bar.entryconfigure(3, label=tr('Ajuda'))
+        self.populate_help_menu()
         self.rebuild_library()
         for index, key in ((0, 'Abrir programa'), (1, 'Salvar programa'),
                            (2, 'Salvar programa como'), (4, 'Sair')):
@@ -476,7 +534,7 @@ class Editor(ctk.CTk):
             self.item(c.create_line(*points,fill='#f5bd65' if selected else '#71b5e8',width=3,arrow=tk.LAST,arrowshape=(12,15,5)),('edge',e.id))
         for b in self.graph.blocks.values():
             x,y=b.x,b.y; selected=self.selected==('block',b.id)
-            self.item(c.create_rectangle(x,y,x+160,y+70,fill='#61462b' if b.is_stub else '#203b50',outline='#f5bd65' if selected else '#4d7897',width=2),('block',b.id))
+            self.item(c.create_rectangle(x,y,x+160,y+70,fill='#61462b' if b.is_stub else '#203b50',outline='#e57373' if self.graph.correlation_status(b.id)=='waiting' else '#f5bd65' if selected else '#4d7897',width=2),('block',b.id))
             self.item(c.create_text(x+80,y+35,text=tr(b.label),fill='#f1f5fa',font=('Sans',12,'bold'),width=140),('block',b.id))
             for i in range(b.inputs):
                 px,py=b.port(i)
@@ -582,6 +640,8 @@ class Editor(ctk.CTk):
             self.say('Execução concluída.')
         except Exception as exc:
             self.show_info(tr('Erro de execução'), str(exc))
+        finally:
+            self.draw()
 
     def module_dialog(self, kind: str, params: Params) -> Params | None:
         if kind in ('Periodograma', 'PSD Welch'):
@@ -662,8 +722,8 @@ class Editor(ctk.CTk):
             # Limita a quantidade de pontos enviados à interface.
             step = max(1, (data.numero_amostras+99999)//100000)
             indices = np.arange(0,data.numero_amostras,step)
-            ax.plot(indices*data.intervalo,data.valores_calibrados[::step])
-            ax.set_xlabel(tr('Frequência (Hz)' if data.dominio=='frequencia' else 'Tempo (s)'))
+            ax.plot(data.inicio_eixo + indices*data.intervalo,data.valores_calibrados[::step])
+            ax.set_xlabel(tr('Frequência (Hz)' if data.dominio=='frequencia' else 'Deslocamento (s)' if data.dominio=='deslocamento' else 'Tempo (s)') if data.dominio in ('tempo', 'frequencia', 'deslocamento') else data.unidade_eixo)
             ax.set_ylabel(data.unidade); ax.grid(True)
             canvas = FigureCanvasTkAgg(fig,master=window)
             canvas.draw(); canvas.get_tk_widget().pack(fill='both',expand=True)

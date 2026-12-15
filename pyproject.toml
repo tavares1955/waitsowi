@@ -1,7 +1,7 @@
 [project]
 name = "waitsowi"
-version = "0.2.1"
-requires-python = ">=3.10"
+version = "0.3.0"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "customtkinter",
     "numpy",

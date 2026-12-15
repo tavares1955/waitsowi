@@ -1,39 +1,31 @@
 # Python-generated files
 __pycache__/
-*.py[oc]
-build/
-dist/
+*.py[cod]
+*.egg-info/
 wheels/
-*.egg-info
-
-
 
 # Virtual environments
 .venv/
 
-# diversos
-.gitignore
-*.tar.gz
-*.bin
-SHA256UMS
-.build-waitsowi/
-
-# Ferramentas de desenvolvimento
+# Development tools
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
 
-# Build tools
-appimagetool-*.AppImage
+# Build directories
+build/
+dist/
+release/
+.build-waitsowi/
 
-# Generated executables and installers
+# Generated packages and executables
+*.tar.gz
+*.bin
 *.AppImage
 *.exe
-dist/
-build/
-release/
+SHA256SUMS
 
 # Private signing credentials
 *private-key*
@@ -41,5 +33,7 @@ release/
 *.pem
 *.pfx
 *.p12
+
+# Environment variables and secrets
 .env
 .env.*

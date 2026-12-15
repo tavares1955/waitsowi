@@ -8,7 +8,7 @@ Push-Location $src
 try {
   uv run --locked python -m nuitka --mode=standalone --enable-plugin=tk-inter `
     --include-package-data=customtkinter --include-package-data=matplotlib `
-    --include-plugin-directory=plugins --include-raw-dir=plugins=plugins `
+    --include-data-dir=help_docs=help_docs --include-plugin-directory=plugins --include-raw-dir=plugins=plugins `
     --include-module=matplotlib.backends.backend_tkagg --include-package=h5py `
     --product-name=Waitsowi "--product-version=$version" "--file-version=$version" `
     --windows-console-mode=disable --msvc=latest --assume-yes-for-downloads --jobs=2 `

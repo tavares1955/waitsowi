@@ -88,6 +88,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN=1 "$f" --release-self-test
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: signed-release
           path: signed/*
           if-no-files-found: error
