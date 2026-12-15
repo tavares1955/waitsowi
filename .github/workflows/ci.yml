@@ -1,34 +1,77 @@
 name: Waitsowi source checks
+
 on:
   push:
-    branches: [main, distribuicao-multiplataforma]
-    paths: ['src/**', 'scripts/**', 'tests/**', 'packaging/**', 'pyproject.toml', 'uv.lock', '.python-version', '.github/workflows/**', 'CITATION.cff']
+    branches:
+      - main
+      - distribuicao-multiplataforma
+
   pull_request:
-    branches: [main, distribuicao-multiplataforma]
-    paths: ['src/**', 'scripts/**', 'tests/**', 'packaging/**', 'pyproject.toml', 'uv.lock', '.python-version', '.github/workflows/**', 'CITATION.cff']
+    branches:
+      - main
+      - distribuicao-multiplataforma
+
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   source-checks:
     strategy:
       fail-fast: false
+
       matrix:
-        os: [ubuntu-22.04, windows-2025]
+        os:
+          - ubuntu-22.04
+          - windows-2025
+
     runs-on: ${{ matrix.os }}
+
     timeout-minutes: 15
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v6
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libgl1 libxkbcommon0
-      - run: uv sync --locked
-      - run: uv run --locked python -m compileall -q src scripts
-      - run: uv run --locked python scripts/nova_versao.py --check
-      - run: uv run --locked python src/waitsowi/main.py --release-self-test
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libxkbcommon0
+
+      - name: Check dependency lock
+        run: uv lock --check
+
+      - name: Synchronize Python environment
+        run: uv sync --locked
+
+      - name: Verify Python syntax
+        run: uv run --locked python -m compileall -q src scripts
+
+      - name: Verify version consistency
+        run: uv run --locked python scripts/nova_versao.py --check
+
+      - name: Audit source consistency
+        run: uv run --locked python scripts/verifica_versao.py --source-only
+
+      - name: Check installed dependencies
+        run: uv pip check
+
+      - name: Application release self-test
+        run: uv run --locked python src/waitsowi/main.py --release-self-test
+
       - name: Existing unittest suite (if present)
         shell: bash
         run: |
-          if [ -d tests ]; then uv run --locked python -m unittest discover -s tests; fi
+          if [ -d tests ]; then
+            uv run --locked python -m unittest discover -s tests -v
+          else
+            echo "::warning::Scientific regression tests not yet available"
+          fi
+
