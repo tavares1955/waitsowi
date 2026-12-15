@@ -161,7 +161,8 @@ class EditorHDF5:
                 for campo, valor in self._pendentes.items():
                     attrs[campo] = valor.isoformat() if isinstance(valor, date) else valor
                 h5.flush()
-            with temporario.open('rb') as f:
+            # Use a writable descriptor for cross-platform fsync.
+            with temporario.open('r+b') as f:
                 os.fsync(f.fileno())
             if _assinatura(self.arquivo) != self._assinatura:
                 raise RuntimeError('Arquivo alterado externamente durante a gravação.')

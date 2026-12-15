@@ -29,7 +29,8 @@ def save_signal(path: str | Path, signal: Signal) -> None:
                 _write_2d(f, signal)
             else:
                 _write_1d(f, signal)
-        with open(name, 'rb') as stream:
+        # Windows requires a writable descriptor for os.fsync (CRT _commit).
+        with open(name, 'r+b') as stream:
             os.fsync(stream.fileno())
         os.replace(name, target)
     finally:
