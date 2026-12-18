@@ -1,0 +1,80 @@
+{
+  "format": "waitsowi.diagram",
+  "version": 2,
+  "blocks": [
+    {
+      "id": "2e7f087889bf42ec922f15985611fb7b",
+      "kind": "Gerador senoidal",
+      "x": 30,
+      "y": 50,
+      "params": {
+        "frequência (Hz)": 10.0,
+        "amplitude": 1.0,
+        "amostragem (Hz)": 1000.0,
+        "duração (s)": 1.0
+      },
+      "inputs": 0,
+      "has_output": true
+    },
+    {
+      "id": "3a616592bc7643dc96a56d3f0009cf66",
+      "kind": "Gerador quadrado",
+      "x": 30,
+      "y": 190,
+      "params": {
+        "frequência (Hz)": 10.0,
+        "amplitude": 1.0,
+        "amostragem (Hz)": 1000.0,
+        "duração (s)": 0.5
+      },
+      "inputs": 0,
+      "has_output": true
+    },
+    {
+      "id": "3d2278179cb04f52998b34fa88912b12",
+      "kind": "Juntar",
+      "x": 280,
+      "y": 120,
+      "params": {},
+      "inputs": 2,
+      "has_output": true
+    },
+    {
+      "id": "d5f846832d6d4f1fa26a6dad5f4aa19e",
+      "kind": "Visualizador",
+      "x": 530,
+      "y": 120,
+      "params": {
+        "modo": "grafico"
+      },
+      "inputs": 1,
+      "has_output": false
+    }
+  ],
+  "connections": [
+    {
+      "id": "5499c32928e548949ad34f5bf7ed9646",
+      "source": "2e7f087889bf42ec922f15985611fb7b",
+      "target": "3d2278179cb04f52998b34fa88912b12",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "812d2de8f38a4c208b3d48dbb7835adb",
+      "source": "3a616592bc7643dc96a56d3f0009cf66",
+      "target": "3d2278179cb04f52998b34fa88912b12",
+      "input_index": 1,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "670f87a8fefd4e31a406f5887965a4d4",
+      "source": "3d2278179cb04f52998b34fa88912b12",
+      "target": "d5f846832d6d4f1fa26a6dad5f4aa19e",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    }
+  ]
+}

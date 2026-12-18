@@ -1,5 +1,7 @@
 # Pulse statistics
 
+Legacy module: remains available to saved diagrams but is not shown in insertion menus. For new workflows use Event detection → Inter-event interval analysis.
+
 ## Description
 
 Detects peaks and computes inter-pulse interval statistics. Adjust polarity, threshold, prominence and refractory period; verify detections against the signal.

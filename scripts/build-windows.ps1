@@ -9,7 +9,7 @@ try {
   uv run --locked python -m nuitka --mode=standalone --enable-plugin=tk-inter `
     --include-package-data=customtkinter --include-package-data=matplotlib `
     --include-data-dir=help_docs=help_docs --include-plugin-directory=plugins --include-raw-dir=plugins=plugins `
-    --include-module=matplotlib.backends.backend_tkagg --include-package=h5py `
+    --include-module=matplotlib.backends.backend_tkagg --include-package=h5py --include-package=wfdb `
     --product-name=Waitsowi "--product-version=$version" "--file-version=$version" `
     --windows-console-mode=disable --msvc=latest --assume-yes-for-downloads --jobs=2 `
     "--output-dir=$build" --output-filename=Waitsowi.exe main.py

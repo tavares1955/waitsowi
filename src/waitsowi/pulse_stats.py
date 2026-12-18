@@ -32,13 +32,18 @@ def analyze(signal: Signal1D, polarity: int = 0, threshold: float = 0.2,
     indices = (find_peaks(y / maximum, height=threshold, prominence=prominence, distance=distance)[0]
                if maximum > 0 else np.empty(0, dtype=np.int64))
     ipi = np.diff(indices).astype(np.float64) * signal.intervalo * 1000
+    return PulseStats(indices, ipi, interval_rows(indices.size, ipi))
+
+
+def interval_rows(count: int, ipi: NDArray[np.float64]) -> dict[str, float | int | None]:
+    """Shared interval statistics; retains legacy report keys."""
     n = ipi.size
     mean = float(np.mean(ipi)) if n else None
     sd = float(np.std(ipi, ddof=1)) if n >= 2 else None
     variable = n >= 2 and not np.allclose(ipi, ipi[0], rtol=1e-12, atol=0)
     lv = float(3 * np.mean(((ipi[:-1] - ipi[1:]) / (ipi[:-1] + ipi[1:])) ** 2)) if n >= 2 else None
     rows = {
-        'Pulsos detectados': int(indices.size), 'Intervalos completos': int(n),
+        'Pulsos detectados': int(count), 'Intervalos completos': int(n),
         'Intervalo médio (ms)': mean,
         'Maior intervalo (ms)': float(np.max(ipi)) if n else None,
         'Menor intervalo (ms)': float(np.min(ipi)) if n else None,
@@ -50,4 +55,4 @@ def analyze(signal: Signal1D, polarity: int = 0, threshold: float = 0.2,
         'Assimetria (Skewness)': float(skew(ipi, bias=False)) if n >= 3 and variable else None,
         'Excesso de curtose (Kurtosis)': float(kurtosis(ipi, fisher=True, bias=False)) if n >= 4 and variable else None,
     }
-    return PulseStats(indices, ipi, rows)
+    return rows

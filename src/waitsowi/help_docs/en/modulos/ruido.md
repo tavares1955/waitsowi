@@ -2,6 +2,8 @@
 
 ## Description
 
+Legacy module, hidden from the insertion catalog. Existing diagrams retain original behavior. For new diagrams use [White noise](ruido_branco.md), with configurable RMS and seed.
+
 Generates Gaussian random noise scaled by amplitude. No configurable seed is provided.
 
 ## Inputs and outputs

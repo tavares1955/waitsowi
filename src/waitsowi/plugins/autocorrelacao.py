@@ -6,7 +6,7 @@ from plugins._correlacao import DEFAULTS, correlacao
 
 class Plugin(ModuleBase):
     kind: ClassVar[str] = 'Autocorrelação'
-    category: ClassVar[str] = 'Correlação'
+    category: ClassVar[str] = 'Análise temporal'
     defaults: ClassVar[Params] = DEFAULTS | {'lags_positivos': 0}
 
     def funcao_executiva(self, entrada: Signal | None = None, *outras: Signal,

@@ -6,7 +6,8 @@ from plugins._correlacao import DEFAULTS, correlacao
 
 class Plugin(ModuleBase):
     kind: ClassVar[str] = 'Correlação'
-    category: ClassVar[str] = 'Correlação'
+    category: ClassVar[str] = 'Análise temporal'
+    keywords = ('cross correlation', 'cross-correlation', 'correlação cruzada')
     inputs: ClassVar[int] = 2
     defaults: ClassVar[Params] = DEFAULTS.copy()
 

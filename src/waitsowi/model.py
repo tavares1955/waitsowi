@@ -164,7 +164,7 @@ class Graph:
 
     def correlation_status(self, bid: str) -> str:
         block = self.blocks[bid]
-        if block.kind != 'Correlação' or block.is_stub:
+        if block.inputs < 2 or block.is_stub:
             return 'normal'
         connected = {e.input_index for e in self.edges.values() if e.target == bid}
         return 'waiting' if len(connected) < block.inputs or self.buffers.get(bid) else 'normal'

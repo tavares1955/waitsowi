@@ -1,0 +1,74 @@
+{
+  "format": "waitsowi.diagram",
+  "version": 2,
+  "blocks": [
+    {
+      "id": "980ed9c1c7614c68a039983dc25c712b",
+      "kind": "Lê WFDB",
+      "x": 50,
+      "y": 50,
+      "params": {
+        "arquivo": "exemplos/wfdb_demo.hea",
+        "canal": 0,
+        "quadro_inicial": 0,
+        "quadro_final": 0
+      },
+      "inputs": 0,
+      "has_output": true
+    },
+    {
+      "id": "39c475b351384680ad043cbc1b97fb5e",
+      "kind": "Visualizador",
+      "x": 350,
+      "y": 50,
+      "params": {
+        "modo": "grafico"
+      },
+      "inputs": 1,
+      "has_output": false
+    },
+    {
+      "id": "81938d4557044169b2db237783fe91b5",
+      "kind": "Lê WFDB",
+      "x": 50,
+      "y": 200,
+      "params": {
+        "arquivo": "exemplos/wfdb_demo.hea",
+        "canal": 1,
+        "quadro_inicial": 0,
+        "quadro_final": 0
+      },
+      "inputs": 0,
+      "has_output": true
+    },
+    {
+      "id": "3d1f927b4d474f288c2d845c4639b513",
+      "kind": "Visualizador",
+      "x": 350,
+      "y": 200,
+      "params": {
+        "modo": "grafico"
+      },
+      "inputs": 1,
+      "has_output": false
+    }
+  ],
+  "connections": [
+    {
+      "id": "5fec79184ba74661bbeab756e0a38cab",
+      "source": "980ed9c1c7614c68a039983dc25c712b",
+      "target": "39c475b351384680ad043cbc1b97fb5e",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "78dfa9dadb1f436b8ac3ca7ca5ae6a3e",
+      "source": "81938d4557044169b2db237783fe91b5",
+      "target": "3d1f927b4d474f288c2d845c4639b513",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    }
+  ]
+}

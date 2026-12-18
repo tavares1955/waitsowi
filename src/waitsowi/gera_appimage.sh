@@ -31,7 +31,7 @@ echo '[1/4] Sincronizando dependências...'
 uv sync --locked --project "$ROOT"
 # Dependências de compilação não alteram o pyproject.toml.
 RUN=(uv run --locked --project "$ROOT")
-"${RUN[@]}" python -c 'import tkinter, customtkinter, numpy, scipy, matplotlib, h5py; print("Dependências OK; Tk", tkinter.TkVersion)'
+"${RUN[@]}" python -c 'import tkinter, customtkinter, numpy, scipy, matplotlib, h5py, wfdb; print("Dependências OK; Tk", tkinter.TkVersion)'
 VERSION="$(cd "$SRC"; "${RUN[@]}" python -c 'from version import __version__; print(__version__)')"
 [[ "$VERSION" =~ ^[a-zA-Z0-9._+-]+$ ]] || fail 'Versão inválida.'
 
@@ -51,6 +51,7 @@ OPTS=(--mode=onefile --enable-plugin=tk-inter
       "--include-raw-dir=$RAW=$MODULE_DIR"
       --include-module=matplotlib.backends.backend_tkagg
       --include-package=h5py
+      --include-package=wfdb
       "--product-name=Waitsowi" "--product-version=$VERSION"
       --assume-yes-for-downloads "--jobs=$JOBS"
       "--output-dir=$BUILD" --output-filename=waitsowi.bin

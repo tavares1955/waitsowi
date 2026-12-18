@@ -7,3 +7,9 @@
 - Botão direito no bloco abre ajuda contextual; em área vazia abre inserção.
 - Delete exclui seleção; Esc cancela seleção; F1 abre ajuda.
 - Botão central permite deslocar a área de trabalho.
+
+- O grupo Análise temporal aparece na biblioteca, no menu Módulos e no menu de inserção contextual. Correlação cruzada mantém o identificador Correlação nos diagramas JSON.
+
+- Juntar encontra-se em Pré-processamento; conecte o primeiro trecho à porta azul 1 (superior) e o segundo à porta azul 2 (inferior). A execução das fontes pode ocorrer em qualquer ordem.
+
+- A categoria Ruído apresenta sete fontes de sinais sintéticos na biblioteca, menu Módulos e menu de inserção contextual. Configure e execute como os demais geradores; use Somador para adicionar ruído a outro sinal.

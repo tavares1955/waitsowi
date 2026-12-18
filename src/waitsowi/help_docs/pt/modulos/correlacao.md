@@ -1,4 +1,4 @@
-# Correlação
+# Correlação cruzada
 
 ## Descrição
 

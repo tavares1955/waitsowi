@@ -11,7 +11,8 @@ Value: TypeAlias = int | float | str
 Params: TypeAlias = dict[str, Value]
 Dialog: TypeAlias = Callable[[str, Params], Params | None]
 from pulse_stats import PulseStats
-DisplayData: TypeAlias = Signal | PulseStats
+from temporal_stats import TemporalReport
+DisplayData: TypeAlias = Signal | PulseStats | TemporalReport
 Viewer: TypeAlias = Callable[[DisplayData], None]
 
 class ModuleBase(ABC):

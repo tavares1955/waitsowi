@@ -77,7 +77,7 @@ def set_language(language: Language) -> None:
     _language = language
 
 def tr(key: str, **values: object) -> str:
-    text = EN.get(key, key) if _language == "en" else key
+    text = EN.get(key, key) if _language == "en" else PT_LABELS.get(key, key)
     return text.format(**values) if values else text
 
 class LocalizedError(ValueError):
@@ -333,3 +333,128 @@ EN.update({
 })
 
 EN['Autocorrelação'] = 'Autocorrelation'
+
+# Leitura de registros locais WFDB.
+EN.update({
+    'Lê WFDB': 'Read WFDB',
+    'Cabeçalho WFDB (.hea)': 'WFDB header (.hea)',
+    'quadro_inicial': 'First frame (0-based)',
+    'quadro_final': 'End frame (exclusive; 0 = end)',
+    'Quadro inicial (base 0)': 'First frame (0-based)',
+    'Quadro final (exclusivo; 0 = fim)': 'End frame (exclusive; 0 = end)',
+    'Configure o arquivo de cabeçalho WFDB (.hea).': 'Select the WFDB header file (.hea).',
+    'Cabeçalho WFDB não encontrado.': 'WFDB header not found.',
+    'Não foi possível ler o cabeçalho WFDB.': 'Could not read the WFDB header.',
+    'Registros WFDB multissegmento não são suportados nesta versão.': 'Multi-segment WFDB records are not supported in this version.',
+    'Intervalo de quadros WFDB inválido.': 'Invalid WFDB frame range.',
+    'Arquivo de amostras WFDB ausente ou fora da pasta do registro.': 'WFDB sample file is missing or outside the record directory.',
+    'Dados WFDB vazios ou incompletos.': 'Empty or incomplete WFDB data.',
+    'O trecho WFDB contém amostras ausentes ou não finitas.': 'The WFDB range contains missing or non-finite samples.',
+    'Não foi possível ler os dados WFDB. Confira os arquivos e o intervalo.': 'Could not read WFDB data. Check the files and frame range.',
+})
+
+# Presentation-only aliases; serialized plugin identifiers remain stable.
+PT_LABELS = {'Correlação': 'Correlação cruzada'}
+EN.update({
+    'Correlação': 'Cross-correlation',
+    'Estatísticas temporais': 'Temporal statistics',
+    'Estatísticas por janelamento': 'Windowed statistics',
+    'Detecção de eventos': 'Event detection',
+    'Estatísticas de eventos': 'Event statistics',
+    'Análise de intervalos entre eventos': 'Inter-event interval analysis',
+    'duracao_janela': 'Window duration (s)',
+    'passo_janela': 'Window step (s)',
+    'medida_temporal': 'Statistic',
+    'modo_eventos': 'Detection method',
+    'polaridade_eventos': 'Peak polarity',
+    'limiar_absoluto': 'Crossing threshold (signal unit)',
+    'Duração da janela (s)': 'Window duration (s)',
+    'Passo da janela (s)': 'Window step (s)',
+    'Medida estatística': 'Statistic',
+    'Método de detecção': 'Detection method',
+    'Polaridade dos picos': 'Peak polarity',
+    'Picos': 'Peaks',
+    'Cruzamento ascendente': 'Rising crossing',
+    'Cruzamento descendente': 'Falling crossing',
+    'Positiva': 'Positive',
+    'Negativa': 'Negative',
+    'Absoluta': 'Absolute',
+    'Altura relativa (0–1]': 'Relative peak height (0–1]',
+    'Proeminência relativa (0–1]': 'Relative prominence (0–1]',
+    'Separação mínima (ms)': 'Minimum separation (ms)',
+    'Limiar de cruzamento (unidade do sinal)': 'Crossing threshold (signal unit)',
+    'Duração nominal (s)': 'Nominal duration (s)',
+    'Média': 'Mean',
+    'Variância populacional': 'Population variance',
+    'Desvio padrão populacional': 'Population standard deviation',
+    'RMS': 'RMS',
+    'Amplitude pico a pico': 'Peak-to-peak amplitude',
+    'Mínimo': 'Minimum',
+    'Máximo': 'Maximum',
+    'Amplitude interquartil': 'Interquartile range',
+    'Eventos detectados': 'Detected events',
+    'Taxa de eventos (Hz)': 'Event rate (Hz)',
+    'Unidade do sinal': 'Signal unit',
+    'Histograma dos intervalos': 'Interval histogram',
+    'Frequência pelo intervalo médio (Hz)': 'Frequency from mean interval (Hz)',
+    'Intervalo (ms)': 'Interval (ms)',
+    'Contagem': 'Count',
+    'Medida estatística inválida.': 'Invalid statistic.',
+    'Janela e passo devem ser positivos e finitos.': 'Window duration and step must be positive and finite.',
+    'Janela ou passo inválido para o sinal.': 'Invalid window or step for this signal.',
+    'Configuração de detecção de eventos inválida.': 'Invalid event detection settings.',
+    'A entrada deve ser uma máscara binária de eventos (0/1, unidade 1).': 'Input must be a binary event mask (0/1, unit 1).',
+    'O sinal e a máscara de eventos devem ter o mesmo eixo temporal.': 'Signal and event mask must share the same time axis.',
+    'Confira a detecção de eventos antes de interpretar os resultados.': 'Verify event detection before interpreting results.',
+    'Picos: altura/proeminência relativas e polaridade. Cruzamentos: limiar absoluto.': 'Peaks: relative height/prominence and polarity. Crossings: absolute threshold.',
+    'Marcadores de eventos': 'Event markers',
+    'Exibição limitada a 100000 marcadores.': 'Display limited to 100000 markers.',
+})
+
+# Concatenação de dois sinais.
+EN.update({
+    'Juntar': 'Join',
+    'Juntar exige dois sinais Signal1D.': 'Join requires two Signal1D signals.',
+    'Juntar exige intervalos de amostragem iguais.': 'Join requires equal sampling intervals.',
+    'Juntar exige domínios e unidades iguais.': 'Join requires matching domains and units.',
+    'Juntar exige origem de eixo finita no primeiro sinal.': 'Join requires a finite first-signal axis origin.',
+})
+
+# Synthetic noise sources.
+EN.update({
+    'Ruído': 'Noise',
+    'Ruído branco': 'White noise',
+    'Ruído rosa': 'Pink noise',
+    'Ruído marrom': 'Brown noise',
+    'Ruído azul': 'Blue noise',
+    'Ruído violeta': 'Violet noise',
+    'Ruído impulsivo': 'Impulse noise',
+    'Deriva de linha de base': 'Baseline drift',
+    'unidade_ruido': 'Signal unit',
+    'rms_ruido': 'RMS amplitude (signal unit)',
+    'semente_ruido': 'Random seed (-1 = random)',
+    'amplitude_impulso': 'Impulse amplitude (signal unit)',
+    'probabilidade_impulso': 'Impulse probability (0–1)',
+    'amplitude_deriva': 'Drift peak amplitude (signal unit)',
+    'frequencia_deriva': 'Drift frequency (Hz)',
+    'taxa_deriva': 'Linear drift rate (signal unit/s)',
+    'Informe uma unidade física para o ruído.': 'Enter a physical unit for the noise.',
+    'Semente de ruído inválida.': 'Invalid noise seed.',
+    'O ruído colorido exige pelo menos três amostras.': 'Colored noise requires at least three samples.',
+    'Amplitude de ruído inválida.': 'Invalid noise amplitude.',
+    'A probabilidade de impulso deve estar entre 0 e 1.': 'Impulse probability must be between 0 and 1.',
+    'A frequência da deriva deve ser positiva e menor que Nyquist.': 'Drift frequency must be positive and below Nyquist.',
+    'A taxa de deriva deve ser finita.': 'Drift rate must be finite.',
+    'Configuração de ruído inválida.': 'Invalid noise settings.',
+    'O ruído gerado contém valores não finitos.': 'Generated noise contains non-finite values.',
+})
+PT_LABELS.update({
+    'unidade_ruido': 'Unidade do sinal',
+    'rms_ruido': 'Amplitude RMS (unidade do sinal)',
+    'semente_ruido': 'Semente aleatória (-1 = aleatória)',
+    'amplitude_impulso': 'Amplitude dos impulsos (unidade do sinal)',
+    'probabilidade_impulso': 'Probabilidade de impulso (0–1)',
+    'amplitude_deriva': 'Amplitude de pico da deriva (unidade do sinal)',
+    'frequencia_deriva': 'Frequência da deriva (Hz)',
+    'taxa_deriva': 'Taxa de deriva linear (unidade do sinal/s)',
+})

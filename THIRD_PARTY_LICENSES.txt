@@ -30,6 +30,8 @@ h5py            BSD-3-Clause; additional HDF5 and LZF notices
                 https://github.com/h5py/h5py
 PyWavelets      MIT; additional BSD-3-Clause notices in some versions
                 https://github.com/PyWavelets/pywt
+WFDB            MIT (wfdb 4.3.1; verify exact distributed notice)
+                https://github.com/MIT-LCP/wfdb-python
 Nuitka          Build compiler: AGPLv3 with runtime exception in current
                 versions. Retain applicable runtime notices from exact
                 installed version; consult LICENSE.txt and LICENSE-RUNTIME.txt.
@@ -56,6 +58,14 @@ Linux and Windows environments, not inferred solely from this list):
  typing-extensions PSF license    https://pypi.org/project/typing-extensions/
  ordered-set       MIT            https://pypi.org/project/ordered-set/
  zstandard         BSD family     https://pypi.org/project/zstandard/
+
+WFDB adds aiohappyeyeballs, aiohttp, aiosignal, attrs, certifi, cffi,
+charset-normalizer, frozenlist, fsspec, idna, multidict, pandas,
+propcache, pycparser, requests, soundfile, urllib3 and yarl (plus already
+listed dependencies). Review all exact license texts and bundled notices
+from the locked wheels; SoundFile may bundle libsndfile and other native
+audio codecs with distinct license obligations. No binary redistribution
+audit has been performed for the local 0.4.0 update.
 
 Some of these packages may be build-only or conditional on platform/Python
 version. Include all additional packages actually redistributed, including

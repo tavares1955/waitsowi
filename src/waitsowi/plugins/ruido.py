@@ -8,6 +8,7 @@ from module_api import ModuleBase, Viewer
 class Plugin(ModuleBase):
     kind: ClassVar[str] = 'Gerador de ruído'
     category: ClassVar[str] = 'Geradores'
+    hidden_from_catalog = True  # Preserve legacy JSON and original Gaussian behavior.
     inputs: ClassVar[int] = 0
     has_output: ClassVar[bool] = True
     defaults: ClassVar[dict[str, int | float | str]] = {'amplitude': 1.0, 'amostragem (Hz)': 1000.0, 'duração (s)': 1.0}

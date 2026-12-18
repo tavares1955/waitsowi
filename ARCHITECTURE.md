@@ -1,13 +1,13 @@
 # Waitsowi Architecture
 
-**Software version:** 0.3.0
-**Status:** implementation reference for the local 0.3.0 release candidate, revised from RC3. No Git commit hash is available in the source archive.
+**Software version:** 0.5.0
+**Status:**  published release.
 
 Waitsowi is a desktop environment for constructing scientific digital signal processing workflows. It separates the graphical editor, graph execution, plugin contract and persistence. This document describes the inspected implementation, not a promise of a stable API before 1.0.
 
 ## 1. Runtime and repository layout
 
-Python 3.10 or later is declared in `pyproject.toml`, but development and release scripts import `tomllib` and therefore need Python 3.11 or later. Python 3.12 is recommended for development; the declared requirement and lockfile have not been changed in this revision. CustomTkinter/Tk provide the interface; NumPy, SciPy and PyWavelets support numerical processing; Matplotlib supports visualization; h5py handles HDF5. Nuitka is a declared packaging dependency. uv manages dependencies and the environment (`package = false` in the inspected project configuration).
+Python 3.12.x is required by pyproject.toml and uv.lock. CustomTkinter/Tk provide the interface; NumPy, SciPy and PyWavelets support numerical processing; Matplotlib supports visualization; h5py handles HDF5; wfdb 4.x handles local Waveform Database input. Nuitka is a declared packaging dependency. uv manages dependencies and the environment (`package = false` in the inspected project configuration).
 
 ```text
 waitsowi/
@@ -26,7 +26,8 @@ waitsowi/
     persistence.py      # JSON diagrams
     signal1d.py         # one-dimensional data
     signal2d.py         # CWT representation
-    pulse_stats.py      # statistical display data
+    pulse_stats.py      # legacy pulse report and interval formulas
+    temporal_stats.py   # general time statistics and event markers
     i18n.py             # localization
     version.py          # application version
     plugins/            # processing modules and helpers
@@ -60,7 +61,7 @@ flowchart TD
     P --> A[module_api.py]
     A --> S1[Signal1D]
     A --> S2[Signal2D]
-    A --> PS[PulseStats]
+    A --> PS[PulseStats / TemporalReport]
     P --> H[plugins/_hdf5.py]
     H --> F[(HDF5 files)]
     J --> D[(JSON diagrams)]
@@ -102,7 +103,7 @@ When a plugin is absent or a block's saved port or parameter contract no longer 
 
 JSON stores graph topology, positions, connections, port definitions and parameters; it does not store live input buffers or numerical results. HDF5 stores signal arrays and metadata. Both writers use temporary files in the destination directory followed by replacement. Diagram loading constructs and validates a new graph without executing its modules.
 
-The software version (0.3.0), diagram schema (2) and HDF5 schema (1) are independent. Do not change schema identifiers merely for a software release. The schema-1 HDF5 reader supports missing axis metadata and acquisition cutoff/gain attributes (NaN for unknown acquisition values), including nested Signal2D origins; it never rewrites the input file.
+The software version (0.5.0), diagram schema (2) and HDF5 schema (1) are independent. Do not change schema identifiers merely for a software release. The schema-1 HDF5 reader supports missing axis metadata and acquisition cutoff/gain attributes (NaN for unknown acquisition values), including nested Signal2D origins; it never rewrites the input file.
 
 ## 7. Localization and distribution
 
@@ -131,7 +132,7 @@ The CI workflow runs the regression runner on Ubuntu and Windows; `docs.yml` val
 
 Source: [public repository](https://github.com/tavares1955/waitsowi). Principal inspected files: `main.py` (editor initialization), `model.py`, `modules.py`, `module_api.py`, `persistence.py`, `signal1d.py`, `signal2d.py`, `plugins/_hdf5.py`, `pyproject.toml`, and README. This is a source inspection, not a runtime test or exhaustive audit of every plugin. Consult the corresponding release source before depending on undocumented behavior.
 
-## Offline documentation (0.3.0)
+## Offline documentation
 
 `help_system.py` resolves topic identifiers in `help_docs/{pt,en}` using the
 interface language at the time the help window is opened. Help is rendered in a
@@ -139,3 +140,25 @@ Tk window with a navigation list; no network or Markdown dependency is needed.
 The Linux and Windows build scripts include these files in Nuitka data. The
 release self-test checks that every built-in module has readable bilingual help.
 The documentation checker runs independently of scientific dependencies.
+
+## WFDB input (0.4.0)
+
+`plugins/le_wfdb.py` declares a zero-input source and one Signal1D output.
+Its file picker selects a local .hea header, and the standard module
+configuration stores the channel and frame range as primitive JSON values.
+The official wfdb library decodes the selected channel and applies WFDB
+calibration. Expanded samples are preserved and mapped to a uniform time axis.
+No change is needed to graph execution, the persistence schemas or the registry.
+Multi-segment records and annotations are outside the initial scope.
+
+## Time-domain analysis (0.4.1)
+
+All insertion surfaces share grouped_plugins. The existing correlation IDs are preserved, with Correlação displayed as Cross-correlation / Correlação cruzada. Legacy Pulse statistics remains discoverable for saved diagrams but is excluded from insertion menus. The temporal_stats module is independent of GUI and provides calibrated descriptive statistics, window summaries, binary event masks and reports. TemporalReport is viewer-only; interval histograms render in main.py. Two-input event statistics consumes the source and the aligned mask. The numerical functions use NumPy and SciPy already in the dependency lock.
+
+## Signal concatenation (0.4.2)
+
+`plugins/juntar.py` registers Juntar (Join) under Preprocessing via the existing automatic discovery and shared catalog. It has two input ports, one output, and no configuration parameters. Graph's existing multi-input buffer waits for both signals and passes them in port order, independent of source execution order. The plugin validates compatibility and constructs a fresh calibrated Signal1D via NumPy concatenation; it uses the first input's origin and spacing without alignment to the second origin. No graph, UI, plugin-discovery or interchange schema change is needed.
+
+## Synthetic noise sources (0.4.5)
+
+Seven independent, zero-input sources in the Noise category are discovered automatically; the catalog groups and orders them identically in both languages. The private `plugins/_noise.py` helper centralizes validation, seeded NumPy random generation, finite-record Fourier shaping and Signal1D creation. It is not itself a catalog plugin. Colored sources weight FFT amplitudes by k^(-beta/2), remove DC and normalize finite-record RMS; beta = 0, 1, 2, -1, -2, respectively. Impulse noise uses independent Bernoulli event sampling and equiprobable signs. Baseline drift is deterministic, with sinusoidal and linear components. The old `ruido.py` identifier and behavior remain registered but hidden from insertion. No new dependency or schema is required.
