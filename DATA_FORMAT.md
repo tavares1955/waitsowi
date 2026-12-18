@@ -1,9 +1,9 @@
 # Waitsowi Data Formats
 
-**Software version:** 0.4.5
+**Software version:** 0.5.0
 **HDF5 schema:** 1  
 **JSON diagram schema:** 2  
-**Status:** local 0.4.5 development version; not a published release.
+**Status:** published release.
 
 ## 1. Signal1D
 

@@ -12,7 +12,7 @@ authors:
   - family-names: "Tavares"
     given-names: "Roberto"
 
-version: "0.4.5"
+version: "0.5.0"
 
 repository-code: "https://github.com/tavares1955/waitsowi"
 

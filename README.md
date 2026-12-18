@@ -29,7 +29,7 @@ Although originally motivated by the analysis of weakly electric fish signals, W
 
 ## Download and Installation
 
-Official binaries, when released, are available from [GitHub Releases](https://github.com/tavares1955/waitsowi/releases). The source in this local update is **0.4.5**, for local testing only. No 0.4.5 release or executable is implied. The binary filenames below are templates; replace VERSION with the version actually downloaded from GitHub Releases. Python is not required to run the packaged applications.
+Official binaries, when released, are available from [GitHub Releases](https://github.com/tavares1955/waitsowi/releases). The source in this update is **0.5.0**. The binary filenames below are templates;  Python is not required to run the packaged applications.
 
 | Platform | Package (release version) |
 |---|---|

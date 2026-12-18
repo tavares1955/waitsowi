@@ -1,7 +1,7 @@
 # Waitsowi Plugin API
 
-**Software version:** 0.4.5
-**Status:** local 0.4.5 development version; not a published release.
+**Software version:** 0.5.0
+**Status:** published release.
 
 ## 1. Location and discovery
 

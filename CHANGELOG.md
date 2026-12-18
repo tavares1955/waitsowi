@@ -2,7 +2,33 @@
 
 All notable changes to Waitsowi are documented in this file.
 
-## [Unreleased]
+## [0.5.0]
+
+
+### Added
+
+- WFDB waveform file support.
+- Time-domain analysis module category.
+- Temporal and windowed statistics.
+- Event detection and inter-event interval analysis.
+- Signal concatenation (Join).
+- Synthetic noise module category.
+- White, pink, brown, blue and violet noise.
+- Impulse noise and baseline drift.
+- Updated bilingual contextual help.
+- New examples and scientific regression tests.
+
+### Changed
+
+- Improved module organization.
+- Updated Portuguese and English translations.
+- Updated software architecture and plugin documentation.
+
+### Compatibility
+
+- Preserved existing JSON and HDF5 data schemas.
+- Retained legacy plugin identifiers for existing diagrams.
+
 
 ## [0.4.5] — local development, not published
 
