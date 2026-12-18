@@ -1,0 +1,124 @@
+{
+  "format": "waitsowi.diagram",
+  "version": 2,
+  "blocks": [
+    {
+      "id": "f311f778bc624b28b4c9d29d8f67863e",
+      "kind": "Gerador senoidal",
+      "x": 30,
+      "y": 30,
+      "params": {
+        "frequência (Hz)": 10.0,
+        "amplitude": 1.0,
+        "amostragem (Hz)": 1000.0,
+        "duração (s)": 10.0
+      },
+      "inputs": 0,
+      "has_output": true
+    },
+    {
+      "id": "4d075be85e1c4080bb1ab6f00e87aef0",
+      "kind": "Ruído rosa",
+      "x": 30,
+      "y": 190,
+      "params": {
+        "amostragem (Hz)": 1000.0,
+        "duração (s)": 10.0,
+        "unidade_ruido": "V",
+        "rms_ruido": 0.3,
+        "semente_ruido": 42
+      },
+      "inputs": 0,
+      "has_output": true
+    },
+    {
+      "id": "64c2b0698e9d4545ba8ac3b3dbc0cad4",
+      "kind": "Somador",
+      "x": 270,
+      "y": 100,
+      "params": {},
+      "inputs": 2,
+      "has_output": true
+    },
+    {
+      "id": "0276eef37df6448eba573e1fe6993644",
+      "kind": "Visualizador",
+      "x": 520,
+      "y": 30,
+      "params": {
+        "modo": "grafico"
+      },
+      "inputs": 1,
+      "has_output": false
+    },
+    {
+      "id": "57033ac5bd4b404c8cc2a6e1063746d5",
+      "kind": "PSD Welch",
+      "x": 520,
+      "y": 190,
+      "params": {
+        "tipo_janela": "hann",
+        "detrend_psd": "constant",
+        "nfft_psd": 0,
+        "duracao_segmento": 0.5,
+        "sobreposicao_psd": 50.0,
+        "media_psd": "mean"
+      },
+      "inputs": 1,
+      "has_output": true
+    },
+    {
+      "id": "9ef4fd2c57374ee5a1137331bb692d51",
+      "kind": "Visualizador",
+      "x": 770,
+      "y": 190,
+      "params": {
+        "modo": "grafico"
+      },
+      "inputs": 1,
+      "has_output": false
+    }
+  ],
+  "connections": [
+    {
+      "id": "ef79c466ce05457b9345a1f1fb7b4ce0",
+      "source": "f311f778bc624b28b4c9d29d8f67863e",
+      "target": "64c2b0698e9d4545ba8ac3b3dbc0cad4",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "a834a6fa0c09494ba82c355ab648a08c",
+      "source": "4d075be85e1c4080bb1ab6f00e87aef0",
+      "target": "64c2b0698e9d4545ba8ac3b3dbc0cad4",
+      "input_index": 1,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "73857fb3b0764fa09676bc6a6cb49721",
+      "source": "64c2b0698e9d4545ba8ac3b3dbc0cad4",
+      "target": "0276eef37df6448eba573e1fe6993644",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "ce154be7ef8049da8c290b99a91dffca",
+      "source": "64c2b0698e9d4545ba8ac3b3dbc0cad4",
+      "target": "57033ac5bd4b404c8cc2a6e1063746d5",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "9d117103a3594486ab185ed21045c64e",
+      "source": "57033ac5bd4b404c8cc2a6e1063746d5",
+      "target": "9ef4fd2c57374ee5a1137331bb692d51",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    }
+  ]
+}

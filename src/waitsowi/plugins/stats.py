@@ -7,6 +7,7 @@ from i18n import LocalizedError
 class Plugin(ModuleBase):
     kind: ClassVar[str] = 'Estatísticas de pulsos'
     category: ClassVar[str] = 'Estatística'
+    hidden_from_catalog = True  # Legacy JSON identifier and execution remain available.
     inputs: ClassVar[int] = 1
     has_output: ClassVar[bool] = False
     defaults: ClassVar[Params] = {'polaridade_pulsos': 0, 'limiar_relativo': 0.2,

@@ -1,4 +1,4 @@
-# Correlation
+# Cross-correlation
 
 ## Description
 

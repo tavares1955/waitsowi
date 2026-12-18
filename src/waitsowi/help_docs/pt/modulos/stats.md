@@ -1,5 +1,7 @@
 # Estatísticas de pulsos
 
+Módulo legado: permanece disponível em diagramas salvos, mas não aparece na biblioteca de inserção. Para novos diagramas use Detecção de eventos → Análise de intervalos entre eventos.
+
 ## Descrição
 
 Detecta picos e calcula estatísticas dos intervalos entre pulsos. Ajuste polaridade, limiar, proeminência e refratário; confira detecções no sinal.

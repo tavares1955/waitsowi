@@ -16,23 +16,25 @@ Although originally motivated by the analysis of weakly electric fish signals, W
 - Modular and extensible plugin architecture.
 - One-dimensional and two-dimensional signal representations.
 - HDF5 data storage.
+- Local WFDB signal input (introduced in 0.4.0).
 - JSON workflow persistence.
 - Fourier analysis.
 - Power spectral density estimation using periodogram and Welch methods.
 - Continuous wavelet transform.
 - Correlation and autocorrelation analysis.
-- Pulse interval statistics.
+- Time-domain analysis: descriptive and windowed statistics, event detection, event amplitudes/rates and inter-event intervals with histogram.
 - Signal generation and visualization.
+- Join two compatible Signal1D segments in sequence.
 - English and Brazilian Portuguese interfaces.
 
 ## Download and Installation
 
-Official binaries, when released, are available from [GitHub Releases](https://github.com/tavares1955/waitsowi/releases). The planned binary release is **0.3.0**. The filenames below refer to that release; check GitHub Releases for availability and newer versions. Python is not required to run the packaged applications.
+Official binaries, when released, are available from [GitHub Releases](https://github.com/tavares1955/waitsowi/releases). The source in this local update is **0.4.5**, for local testing only. No 0.4.5 release or executable is implied. The binary filenames below are templates; replace VERSION with the version actually downloaded from GitHub Releases. Python is not required to run the packaged applications.
 
-| Platform | Package (0.3.0) |
+| Platform | Package (release version) |
 |---|---|
-| Linux x86-64 | `Waitsowi-0.3.0-x86_64.AppImage` |
-| Windows x86-64 | `Waitsowi-0.3.0-windows-x86_64-setup.exe` |
+| Linux x86-64 | `Waitsowi-VERSION-x86_64.AppImage` |
+| Windows x86-64 | `Waitsowi-VERSION-windows-x86_64-setup.exe` |
 | Source | Git clone or source archive from the release |
 
 ### Linux — AppImage (x86-64)
@@ -42,17 +44,17 @@ Download the AppImage, its `.asc` signature and the public key from the same rel
 ```bash
 gpg --show-keys --with-fingerprint waitsowi-release-key.asc
 gpg --import waitsowi-release-key.asc
-gpg --verify Waitsowi-0.3.0-x86_64.AppImage.asc Waitsowi-0.3.0-x86_64.AppImage
+gpg --verify Waitsowi-VERSION-x86_64.AppImage.asc Waitsowi-VERSION-x86_64.AppImage
 ```
 
 Only proceed if the signature is valid and belongs to the confirmed release key.
 
 ```bash
-chmod +x Waitsowi-0.3.0-x86_64.AppImage
-./Waitsowi-0.3.0-x86_64.AppImage
+chmod +x Waitsowi-VERSION-x86_64.AppImage
+./Waitsowi-VERSION-x86_64.AppImage
 ```
 
-If FUSE is unavailable, use `APPIMAGE_EXTRACT_AND_RUN=1 ./Waitsowi-0.3.0-x86_64.AppImage`. To uninstall, remove the AppImage.
+If FUSE is unavailable, use `APPIMAGE_EXTRACT_AND_RUN=1 ./Waitsowi-VERSION-x86_64.AppImage`. To uninstall, remove the AppImage.
 
 ### Windows — Inno Setup Installer (x86-64)
 
@@ -61,7 +63,7 @@ Download the installer, its `.asc` signature and the public key. Install GnuPG f
 ```powershell
 gpg --show-keys --with-fingerprint waitsowi-release-key.asc
 gpg --import waitsowi-release-key.asc
-gpg --verify Waitsowi-0.3.0-windows-x86_64-setup.exe.asc Waitsowi-0.3.0-windows-x86_64-setup.exe
+gpg --verify Waitsowi-VERSION-windows-x86_64-setup.exe.asc Waitsowi-VERSION-windows-x86_64-setup.exe
 ```
 
 Only run the installer after successfully verifying its signature and signer. Follow the installation wizard.
@@ -72,7 +74,7 @@ The installer has a detached OpenPGP signature, not an Authenticode signature. W
 
 ### Requirements
 
-- Python 3.10 or later (Python 3.12 is the project default).
+- Python 3.12.x (required by the project).
 - uv package and environment manager.
 - Tk-compatible graphical environment.
 
@@ -81,10 +83,11 @@ See the installation documentation for supported Python versions and operating s
 ### Install dependencies
 
 ```bash
-git clone https://github.com/tavares1955/waitsowi.git
-cd waitsowi
+cd /absolute/path/to/waitsowi
 uv sync --locked
 ```
+
+For the local 0.4.5 update, apply the incremental archive over a complete 0.4.2 source tree; see [ATUALIZACAO_0.4.5.md](ATUALIZACAO_0.4.5.md). A remote clone is not required.
 
 ### Running from source
 
@@ -150,7 +153,7 @@ Confirm that the intended AppImage is explicitly reported as `OK`.
 On Windows, calculate the installer hash in PowerShell:
 
 ```powershell
-Get-FileHash .\Waitsowi-0.3.0-windows-x86_64-setup.exe -Algorithm SHA256
+Get-FileHash .\Waitsowi-VERSION-windows-x86_64-setup.exe -Algorithm SHA256
 ```
 
 Compare the result with the corresponding entry in the verified `SHA256SUMS` file. Stop if a signature is invalid, the signer does not match the trusted key, or a checksum differs.
@@ -170,7 +173,7 @@ Waitsowi workflows are built by placing modules (blocks) on the canvas and conne
 | Add a module | Double-click a module in the searchable library, or select it and press `Enter`. |
 | Move a block | Hold the left mouse button on the body of the block, drag it to the desired position and release. Existing connections follow the block. |
 | Configure a block | Double-click its body with the left mouse button. Edit the available parameters and save the configuration. |
-| Execute a source block | Single-click the body of a block with no input ports, such as a signal generator or HDF5 reader. |
+| Execute a source block | Single-click the body of a block with no input ports, such as a signal generator or HDF5/WFDB reader. |
 | Execute a processing block | Supply signals through its connected inputs. It executes automatically when the required input data are available. |
 | Connect two blocks | Click the green output port of the first block, then click the desired blue input port of the second block. Alternatively, drag from the output port to the input port and release. |
 | Cancel a pending connection | Press `Esc`. |
@@ -263,3 +266,41 @@ Validate documentation before committing:
 ```bash
 uv run --locked python scripts/verifica_documentacao.py
 ```
+
+## Importing WFDB signals (local 0.4.0)
+
+Download a waveform record from [PhysioNet](https://physionet.org/) and keep its
+.hea header and associated signal files in the same directory. Search for
+Read WFDB (Lê WFDB in Portuguese) in Input and output. Configure the .hea
+file, zero-based channel index, and optional frame range (end exclusive, 0
+means through end of record). Connect to Signal viewer or Save HDF5, then
+click the reader body. Values are physical, in the channel unit; the sample
+rate and time origin are retained. This initial version does not import
+multi-segment records, annotations or missing samples. See the
+[offline module help](src/waitsowi/help_docs/en/modulos/le_wfdb.md).
+
+## Time-domain analysis (local 0.4.1)
+
+The Time-domain analysis group contains Temporal statistics, Windowed statistics, Event detection, Event statistics, Inter-event interval analysis, Cumulative Energy, Moving power, Cross-correlation and Autocorrelation. The same group is available from the sidebar, Modules menu and canvas insertion menu. Open `exemplos/analise_temporal.json` for a synthetic 10 Hz sine workflow. Event detection creates a binary mask on the original time axis; connect the original signal to Event statistics port 1 and the mask to port 2. Inter-event interval analysis receives only the mask. The older Pulse statistics plugin remains available for existing diagrams, but is hidden in insertion menus. No clinical ECG detector or event duration estimator is supplied.
+
+## Joining signals (local 0.4.2)
+
+Find **Join (Juntar)** under Preprocessing. Wire the first signal to input 1 (upper port) and the second to input 2 (lower port), then execute both sources and view the result. Source lengths may differ. Matching domains, value units, axis units and sample spacings are required. The output contains N1 + N2 calibrated samples on the first input's uniform axis; the second starts immediately after the first, independently of its original origin. No interpolation, resampling or smoothing is performed. The first input supplies the remaining metadata; keep the originals for traceability. Open `exemplos/juntar.json` for a 1.5-second synthetic example. See the [module help](src/waitsowi/help_docs/en/modulos/juntar.md).
+
+## Synthetic noise (local 0.4.5)
+
+The new **Ruído / Noise** category contains seven zero-input Signal1D sources:
+
+| Source | Model | Main settings |
+|---|---|---|
+| White noise | Flat PSD | RMS, seed |
+| Pink noise | PSD ∝ 1/f | RMS, seed |
+| Brown noise | PSD ∝ 1/f² | RMS, seed |
+| Blue noise | PSD ∝ f | RMS, seed |
+| Violet noise | PSD ∝ f² | RMS, seed |
+| Impulse noise | Random signed single-sample impulses | magnitude, probability per sample, seed |
+| Baseline drift | Slow sinusoid + linear trend | peak amplitude, drift frequency and slope |
+
+All have configurable sample rate, duration and physical unit. A seed of -1 produces a new random record on each run; nonnegative integer seeds reproduce records with identical settings and NumPy environment. The colored spectra describe finite simulated records; Brown noise is not an unbounded random walk. The legacy Noise generator remains available to old diagrams without behavioral changes, but is hidden from new insertion menus.
+
+Open `exemplos/ruido.json` to add reproducible pink noise to a sine wave and view the time-domain result and Welch PSD. Match record length, sampling interval and unit to use Adder with experimental signals. The example uses only existing dependencies and formats.

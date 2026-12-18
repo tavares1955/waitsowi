@@ -1,9 +1,9 @@
 # Waitsowi Data Formats
 
-**Software version:** 0.3.0
+**Software version:** 0.4.5
 **HDF5 schema:** 1  
 **JSON diagram schema:** 2  
-**Status:** implementation reference for the local 0.3.0 release candidate, revised for RC5.
+**Status:** local 0.4.5 development version; not a published release.
 
 ## 1. Signal1D
 
@@ -161,3 +161,40 @@ Store the original HDF5 dataset, diagram JSON, exact Git revision and software v
 ## 6. Source references and limitations
 
 [Repository](https://github.com/tavares1955/waitsowi): `src/waitsowi/signal1d.py`, `signal2d.py`, `plugins/_hdf5.py`, `persistence.py`, `model.py`, and `module_api.py`. Regression tests cover simulated historical files, partial acquisition metadata, round trips, metadata editing and nested wavelet origins. A representative collection of actual historical files has not yet been tested. See [ARCHITECTURE.md](ARCHITECTURE.md) and [PLUGIN_API.md](PLUGIN_API.md).
+
+## 8. Importing WFDB waveforms (0.4.0)
+
+The Read WFDB source converts a local single-segment record to an independent
+Signal1D per selected channel. WFDB header (.hea) and referenced waveform files
+must remain together. The original record is read-only.
+
+| WFDB field or operation | Signal1D mapping |
+|---|---|
+| ADC conversion (digital − baseline) / gain | Physical float64 values; identity slope and offset |
+| Frame rate f, samples per frame m | intervalo = 1/(f × m); no frame averaging |
+| First frame a | inicio_eixo = a/f seconds |
+| Channel units | unidade (WFDB conventions for omitted metadata) |
+| Positive ADC resolution, otherwise nominal encoding width | resolucao |
+| Record and channel name | identificacao |
+| Header date, or absent | data_aquisicao; 0001-01-01 denotes unknown for this importer |
+| Unknown acquisition filter cutoffs and amplifier gain | NaN |
+| Header path | campo1 |
+| Record/channel, format, original ADC gain/baseline and resolution, base time/date, range and sampling info | campo2, JSON string |
+
+WFDB's default gain of 200 ADU per physical unit and default unit mV may be
+used by the library when omitted; they are conventions, not measurements.
+Ranges with missing/nonfinite samples are rejected. Annotation and multi-segment
+imports are not implemented. HDF5 schema 1 and diagram schema 2 are unchanged;
+an imported Signal1D can be saved using the existing Save HDF5 module.
+
+## 9. Temporal analysis outputs (0.4.1)
+
+Event detection emits a normal Signal1D with original time origin, sample interval and count, calibrated 0/1 values and dimensionless unit 1. Each sample equal to 1 is an instantaneous event marker. Windowed statistics emits a uniformly sampled Signal1D, origin at the first full window center and interval equal to the rounded step. Only complete windows are included. Units depend on the selected statistic; undefined results are NaN. No new HDF5 or JSON schema is required. TemporalReport and PulseStats are display objects, not signals or persisted tables. Inter-event intervals are not represented on a fictitious uniform time axis.
+
+## 10. Joined Signal1D output (0.4.2)
+
+Join returns N = N1 + N2 float64 calibrated samples: first the calibrated values of input 1, then those of input 2. It retains the first signal's domain, units, interval and axis origin. The coordinate of the first sample from input 2 is `a.inicio_eixo + N1 * a.intervalo`; the original second origin is discarded. For temporal data the nominal duration is N × interval. Both inputs require the same domain, axis/value units and sample spacing (relative tolerance 1e-9). Calibration is reset to slope 1 and offset 0. Remaining acquisition and free metadata come from input 1; the result does not preserve separate acquisition records or clock gaps. Retain both sources for scientific provenance. The existing Signal1D HDF5 schema 1 and diagram schema 2 are unchanged; the JSON kind is Juntar with two inputs, one output and empty params.
+
+## 11. Synthetic noise outputs (0.4.5)
+
+All seven Noise sources return ordinary temporal Signal1D records with N = floor(sample rate × duration) float64 samples, zero axis origin, interval 1/fs, axis unit s, user-configured value unit and identity calibration. Synthetic acquisition cutoffs are unknown (NaN). Colored sources normalize the realized record to the requested RMS and remove DC. Impulse amplitude specifies the magnitude of one-sample events; baseline drift amplitude specifies the sinusoidal peak. JSON schema 2 preserves generator parameters, including the seed. HDF5 schema 1 stores the generated samples and normal metadata; it does not separately store the entire generating diagram or seed. Retain the JSON for provenance and use a fixed seed to regenerate random records.

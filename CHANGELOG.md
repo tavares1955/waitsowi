@@ -1,34 +1,140 @@
 # Changelog
 
+All notable changes to Waitsowi are documented in this file.
+
 ## [Unreleased]
+
+## [0.4.5] — local development, not published
+
+### Added
+
+- Noise / Ruído category with White, Pink, Brown, Blue, Violet and Impulse noise plus Baseline drift sources.
+- Configurable sampling rate, duration, signal unit, RMS or event/peak amplitude, seed, event probability and drift settings as appropriate.
+- Shared spectral shaping, validation in the configuration dialog and plugin execution, and finite-sample checks.
+- PT/EN catalog labels, errors, contextual help, example diagram `exemplos/ruido.json` and 11 dedicated tests.
+
+### Compatibility
+
+- Existing Noise generator remains registered with unchanged behavior for legacy JSON, but is hidden from insertion. No changes to JSON/HDF5 schemas or dependency requirements.
+- No GitHub updates, tags, packaged executables or releases.
+
+### Validation
+
+- Python 3.12.16 / NumPy 2.3.5 / SciPy 1.17.0 in the available Linux environment: all 11 new tests passed; 55 bilingual help topics validated; offline lock check and version consistency passed.
+- Full suite: 76 test entries, 70 passed and six dependency-related errors (missing h5py and wfdb); the same six errors occurred on the reconstructed 0.4.2 base. The locked dependency set could not be installed offline; the application self-test is blocked by those missing dependencies. Full locked-environment regression and interactive GUI validation remain for the local machine.
+
+## [0.4.2] — local development, not published
+
+### Added
+
+- Juntar / Join, in Preprocessing: concatenates two compatible nonempty Signal1D inputs, in port order, allowing unequal lengths and producing N1 + N2 samples.
+- Independent input calibration, a uniform output axis starting at the first input origin, and immediate placement of the second segment after the first; no resampling or smoothing.
+- Bilingual labels, validation errors, offline contextual help, example workflow `exemplos/juntar.json` and 11 dedicated regression tests.
+
+### Compatibility and limitations
+
+- Existing JSON schema 2, HDF5 schema 1, plugin identifiers and dependencies remain unchanged. The join retains the first input's acquisition metadata; the original second origin and acquisition metadata are not stored separately.
+- Both inputs must have matching domain, axis/value units and spacing. Existing NaN samples are preserved.
+- No GitHub changes, tags, distribution binaries or releases.
+
+### Validation
+
+- Linux / Python 3.12.16: 101 scientific regression tests and 48 bilingual help topics passed; version consistency, offline lock check and source application self-test passed.
+- Interactive GUI and Windows/macOS not tested.
+
+## [0.4.1] — local development, not published
+
+### Added
+
+- Temporal statistics for calibrated signals and windowed statistics with configurable measure, duration and step.
+- Event detection (positive/negative/absolute peaks and rising/falling threshold crossings), producing a uniform binary mask.
+- Event statistics using original signal and aligned event mask; inter-event interval statistics and histogram.
+- Bilingual configuration choices, reports, help pages, synthetic 10 Hz example workflow, and numerical and compatibility tests.
+
+### Changed
+
+- Grouped the nine requested time-domain modules in all three insertion surfaces; cross-correlation and autocorrelation moved to Time-domain analysis, preserving identifiers.
+- Cross-correlation now has an explicit display label in both languages.
+- Legacy Pulse statistics is hidden from insertion menus but remains operational in existing diagrams.
+- Marker visualization preserves isolated event samples (up to 100000 markers); multi-input blocks indicate waiting status.
+
+### Compatibility and limitations
+
+- Unchanged JSON schema 2, HDF5 schema 1, dependencies and saved plugin IDs.
+- Event masks indicate instants, not durations; no specialized clinical QRS detector.
+- Complete windows only; undefined measures are NaN in windowed outputs, unavailable in report tables. No remote Git changes or binary releases.
+
+### Validation
+
+- Linux / Python 3.12.16: 90 scientific regression tests and 47 bilingual help topics passed; version, lock and source application self-test checked.
+- Interactive GUI, distribution binaries and Windows/macOS not tested in this local source update.
+
+## [0.4.0] — local development, not published
+
+### Added
+
+- Read WFDB (Lê WFDB), a zero-input source based on the official wfdb library.
+- Local single-segment waveform import with zero-based channel and frame-range selection, original physical units, expanded frame samples, time origin and acquisition metadata.
+- Bilingual configuration labels, errors, offline help, examples and scientific regression tests.
+- Locked wfdb dependency and its transitive dependencies; updated packaging configuration for future binary builds.
+
+### Compatibility
+
+- Existing JSON schema 2, HDF5 schema 1, plugin identifiers and other modules remain unchanged.
+- Annotation files, multi-segment records and remote downloads are not supported; missing/non-finite samples are rejected.
+- For local validation only; no GitHub tag, binaries or release created.
+
+### Local validation
+
+- Linux / Python 3.12.16: 81 regression tests passed (9 WFDB tests), 42 bilingual help topics validated, version check, lockfile and application self-test passed.
+- Synthetic two-channel example and real MIT-BIH record 100 (first 3600 samples) read successfully.
+- Interactive GUI and binary distribution builds not tested; Windows/macOS validation remains for a future publication.
 
 ## [0.3.0]
 
 ### Added
 
-- Bilingual offline Markdown help, contextual F1 and documentation checks.
+- Bilingual offline Markdown help (Portuguese and English), contextual F1 access, and 41 documented topics covering the interface, scientific concepts and processing modules.
+- Cumulative Energy time-domain plugin using trapezoidal integration of squared calibrated samples, with bilingual localization, help and numerical regression tests.
+- Dedicated scientific regression tests for Gain, HDF5 backward compatibility, acquisition metadata and the help system.
+- Central scientific test runner (`scripts/testes_cientificos.py`) and automated bilingual documentation checks.
 
-- Cumulative Energy time-domain plugin with calibrated trapezoidal integration, Portuguese/English localization and numerical regression tests.
+### Changed
+
+- Restored the maintainer's Gain plugin in the preprocessing library, with bilingual help and preservation of acquisition metadata. Digital gain is applied to calibrated samples.
+- Standardized development, testing and build environments on Python 3.12.x; updated the project requirements, `.python-version` configuration and dependency lockfile.
+- Made scientific regression tests mandatory in continuous integration on Ubuntu and Windows and in the release audit.
+- Updated the README, technical data format, plugin API, architecture and integration documentation.
+- Configured a seven-day retention period for intermediate GitHub Actions build and signed-release artifacts. Published release assets are not affected by this retention setting.
+- Made Portuguese and English help resources mandatory in the Linux Nuitka build and added an executable self-test before AppImage packaging.
 
 ### Fixed
 
-- Corrected default acquisition cutoff metadata: high-pass 20 Hz and low-pass 5000 Hz; existing saved values are not rewritten.
-- Added a regression test for the corrected defaults and their HDF5 round trip.
-- Updated the technical data-format, plugin API, architecture and integration documentation.
-- Restored the original Gain plugin supplied by the maintainer, retaining the preprocessing category and bilingual help.
-- Added dedicated Gain regression tests for calibration, metadata, zero and negative gains, registration and invalid inputs.
-- Inferred missing axis units for time, frequency and lag signals.
-- Made scientific regression tests mandatory in CI and release audits.
-- Corrected catalog test isolation.
+- Inferred missing `Signal1D` axis units for time (`s`), frequency (`Hz`) and lag (`s`), preserving explicitly supplied units and supporting correlation and spectral outputs.
+- Corrected default acquisition cutoff metadata to high-pass 20 Hz (`fc_pa`) and low-pass 5000 Hz (`fc_pb`). Existing explicitly stored values are not rewritten. These fields describe acquisition metadata, not digital filtering operations.
+- Restored reading of native schema-1 HDF5 records with missing acquisition cutoff or amplifier gain metadata. Missing values are represented by NaN rather than invented acquisition settings; missing axis origins default to zero and missing axis units are inferred.
+- Extended backward-compatible metadata handling to original signals embedded in `Signal2D` wavelet records and updated the HDF5 metadata editor and bilingual help.
+- Corrected HDF5 file synchronization on Windows by opening temporary files with read/write access before calling `os.fsync()`, both in the signal writer and metadata editor. Preserved atomic file replacement and synchronization.
+- Corrected Linux AppImage packaging so offline help resources are included in the Nuitka onefile executable.
+- Corrected scientific test discovery and catalog test isolation to respect the graph block limit.
 
-- Restored reading of older HDF5 records with missing acquisition metadata using NaN for unknown values; preserved existing attributes and source files.
-- Updated the metadata editor, bilingual HDF5 help and regression tests, including nested Signal2D origins.
+### Validation and distribution
+
+- All 72 automated scientific regression tests passed in the maintainer's Python 3.12.16 environment.
+- All 41 bilingual help topics passed documentation checks with zero errors.
+- Dependency consistency, source syntax, Git object integrity and application self-tests passed in the local audit.
+- Linux and Windows builds and the signed-release workflow completed successfully for the tagged commit.
+- Distribution assets include a Linux x86_64 AppImage, a Windows x86_64 installer, detached OpenPGP signatures, the public release key and signed SHA256 checksums.
 
 ### Known limitations
 
-- Backward compatibility covers native schema-1 files missing acquisition cutoff/gain or axis metadata; unrelated historical layouts remain unsupported unless separately validated.
-- Historical cutoff metadata must be checked against acquisition records.
-- Python 3.12 is recommended for development; release scripts require at least Python 3.11.
+- Backward compatibility covers native schema-1 HDF5 records with missing acquisition or axis metadata; unrelated historical HDF5 layouts are not guaranteed to be supported. Historical records should be checked against their acquisition documentation.
+- Automated tests of historical HDF5 compatibility use simulated legacy records; they do not establish compatibility with every experimental archive.
+- The offline help renderer supports a subset of Markdown.
+- Python source execution is restricted to Python 3.12.x for this release.
+- macOS distribution is not currently supported.
+- The Windows installer has an OpenPGP signature but no native Authenticode signature.
+- Automated checks do not replace manual validation of scientific workflows, graphical interfaces and downloaded release artifacts.
 
 ## [0.2.1]
 

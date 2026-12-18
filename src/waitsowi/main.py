@@ -41,6 +41,7 @@ from signal1d import Signal1D
 from signal2d import Signal2D
 from module_api import Signal, DisplayData
 from pulse_stats import PulseStats
+from temporal_stats import TemporalReport, METRICS
 from help_system import open_help, module_topic
 import webbrowser
 
@@ -653,7 +654,20 @@ class Editor(ctk.CTk):
         dialog = ctk.CTkToplevel(self)
         dialog.title(tr(kind))
         dialog.transient(self)
-        entries: dict[str, ctk.CTkEntry] = {}
+        entries: dict[str, ctk.CTkEntry | ctk.CTkOptionMenu] = {}
+        choices = {
+            'medida_temporal': dict(enumerate(METRICS)),
+            'modo_eventos': {0: 'Picos', 1: 'Cruzamento ascendente', 2: 'Cruzamento descendente'},
+            'polaridade_eventos': {-1: 'Negativa', 0: 'Absoluta', 1: 'Positiva'},
+        }
+        temporal_labels = {
+            'duracao_janela': 'Duração da janela (s)', 'passo_janela': 'Passo da janela (s)',
+            'medida_temporal': 'Medida estatística', 'modo_eventos': 'Método de detecção',
+            'polaridade_eventos': 'Polaridade dos picos', 'limiar_relativo': 'Altura relativa (0–1]',
+            'prominencia_relativa': 'Proeminência relativa (0–1]', 'refratario_ms': 'Separação mínima (ms)',
+            'limiar_absoluto': 'Limiar de cruzamento (unidade do sinal)',
+        }
+        reverse = {}
         result: Params | None = None
         def browse(entry: ctk.CTkEntry) -> None:
             if kind == 'Salva HDF5':
@@ -662,31 +676,60 @@ class Editor(ctk.CTk):
             elif kind == 'Lê HDF5':
                 path = filedialog.askopenfilename(parent=dialog,
                     filetypes=[('HDF5', '*.h5 *.hdf5'), (tr('Todos os arquivos'), '*')])
+            elif kind == 'Lê WFDB':
+                path = filedialog.askopenfilename(parent=dialog,
+                    filetypes=[(tr('Cabeçalho WFDB (.hea)'), '*.hea'), (tr('Todos os arquivos'), '*')])
             else:
                 path = filedialog.askopenfilename(parent=dialog)
             if path:
                 entry.delete(0, 'end'); entry.insert(0, path)
         for row, (key, value) in enumerate(params.items()):
-            ctk.CTkLabel(dialog, text=tr(key)).grid(row=row, column=0, padx=10, pady=5)
-            entry = ctk.CTkEntry(dialog, width=250)
-            entry.insert(0, str(value)); entry.grid(row=row, column=1, padx=10, pady=5)
+            label = temporal_labels.get(key, key)
+            if kind == 'Lê WFDB':
+                label = {'arquivo': 'Cabeçalho WFDB (.hea)',
+                         'quadro_inicial': 'Quadro inicial (base 0)',
+                         'quadro_final': 'Quadro final (exclusivo; 0 = fim)'}.get(key, key)
+            ctk.CTkLabel(dialog, text=tr(label)).grid(row=row, column=0, padx=10, pady=5)
+            if key in choices:
+                reverse[key] = {tr(label): code for code, label in choices[key].items()}
+                entry = ctk.CTkOptionMenu(dialog, values=list(reverse[key]), width=250)
+                entry.set(tr(choices[key].get(value, str(value))))
+            else:
+                entry = ctk.CTkEntry(dialog, width=250)
+                entry.insert(0, str(value))
+            entry.grid(row=row, column=1, padx=10, pady=5)
             entries[key] = entry
             if key == 'arquivo':
                 ctk.CTkButton(dialog, text=tr('Procurar'), command=lambda ent=entry: browse(ent)).grid(row=row,column=2,padx=8)
         if not params:
             ctk.CTkLabel(dialog,text=tr('Sem parâmetros configuráveis.')).grid(row=0,column=0,columnspan=2,padx=15,pady=15)
+        if kind == 'Detecção de eventos':
+            ctk.CTkLabel(dialog, text=tr('Picos: altura/proeminência relativas e polaridade. Cruzamentos: limiar absoluto.'),
+                         wraplength=480).grid(row=len(params), column=0, columnspan=2, pady=5)
         error = ctk.CTkLabel(dialog,text='',text_color='orange')
         error.grid(row=len(params)+1,column=0,columnspan=3)
         def save() -> None:
             nonlocal result
             try:
-                values: Params = {key: type(value)(entries[key].get()) for key,value in params.items()}
+                values: Params = {key: reverse[key][entries[key].get()] if key in reverse else type(value)(entries[key].get()) for key,value in params.items()}
                 if any(isinstance(v,float) and not np.isfinite(v) for v in values.values()):
                     raise ValueError()
                 if 'modo' in values and values['modo'] not in ('grafico','texto'):
                     raise ValueError()
+                if kind == 'Detecção de eventos' and (not 0 < values['limiar_relativo'] <= 1 or not 0 < values['prominencia_relativa'] <= 1 or values['refratario_ms'] < 0):
+                    raise ValueError()
+                if kind == 'Estatísticas por janelamento' and (values['duracao_janela'] <= 0 or values['passo_janela'] <= 0):
+                    raise ValueError()
+                if kind in REGISTRY and REGISTRY[kind].category == 'Ruído':
+                    from plugins._noise import NoiseSource, validate
+                    plugin = REGISTRY[kind]
+                    if issubclass(plugin, NoiseSource):
+                        validate(values, plugin.mode)
                 result = values
-            except ValueError:
+            except LocalizedError as exc:
+                error.configure(text=str(exc), wraplength=480)
+                return
+            except (ValueError, KeyError):
                 error.configure(text=tr('Parâmetro inválido. Use grafico ou texto para modo.' if 'modo' in params else 'Parâmetro inválido.'))
                 return
             dialog.destroy()
@@ -696,6 +739,9 @@ class Editor(ctk.CTk):
         return result
 
     def display_signal(self, data: DisplayData, mode: str) -> None:
+        if isinstance(data, TemporalReport):
+            self.display_temporal_report(data)
+            return
         if isinstance(data, PulseStats):
             self.display_pulse_stats(data)
             return
@@ -722,12 +768,60 @@ class Editor(ctk.CTk):
             # Limita a quantidade de pontos enviados à interface.
             step = max(1, (data.numero_amostras+99999)//100000)
             indices = np.arange(0,data.numero_amostras,step)
-            ax.plot(data.inicio_eixo + indices*data.intervalo,data.valores_calibrados[::step])
+            values = data.valores_calibrados
+            if (data.dominio == 'tempo' and data.unidade == '1'
+                    and data.identificacao.endswith((' - Detecção de eventos', ' - Event detection'))
+                    and np.all((values == 0) | (values == 1))):
+                markers = np.flatnonzero(values)
+                ax.vlines(data.inicio_eixo + markers[:100000]*data.intervalo, 0, 1)
+                ax.set_ylim(-0.05, 1.1)
+                ax.set_xlim(data.inicio_eixo-data.intervalo/2, data.inicio_eixo+(data.numero_amostras-.5)*data.intervalo)
+                if markers.size > 100000:
+                    ax.set_title(tr('Exibição limitada a 100000 marcadores.'))
+            else:
+                ax.plot(data.inicio_eixo + indices*data.intervalo, values[::step])
             ax.set_xlabel(tr('Frequência (Hz)' if data.dominio=='frequencia' else 'Deslocamento (s)' if data.dominio=='deslocamento' else 'Tempo (s)') if data.dominio in ('tempo', 'frequencia', 'deslocamento') else data.unidade_eixo)
             ax.set_ylabel(data.unidade); ax.grid(True)
             canvas = FigureCanvasTkAgg(fig,master=window)
             canvas.draw(); canvas.get_tk_widget().pack(fill='both',expand=True)
             NavigationToolbar2Tk(canvas,window).update()
+
+    def display_temporal_report(self, data: TemporalReport) -> None:
+        window = ctk.CTkToplevel(self)
+        window.title(tr(data.title))
+        window.geometry('690x640')
+        window.transient(self)
+        panel = ctk.CTkScrollableFrame(window)
+        panel.pack(fill='both', expand=True, padx=12, pady=12)
+        panel.grid_columnconfigure(0, weight=1)
+        row = 0
+        if data.unit:
+            ctk.CTkLabel(panel, text=f"{tr('Unidade do sinal')}: {data.unit}").grid(row=row, column=0, columnspan=2, pady=5)
+            row += 1
+        for key, value in data.rows.items():
+            label = tr(key)
+            if data.unit and key in METRICS[:9]:
+                label += f" ({data.unit})" if key != 'Variância populacional' else f" (({data.unit})²)"
+            ctk.CTkLabel(panel, text=label, anchor='w').grid(row=row, column=0, sticky='ew', padx=8, pady=3)
+            ctk.CTkLabel(panel, text=tr('Não disponível') if value is None else f'{value:.8g}').grid(row=row, column=1, sticky='e', padx=8, pady=3)
+            row += 1
+        if data.note:
+            ctk.CTkLabel(panel, text=tr(data.note), wraplength=540).grid(row=row, column=0, columnspan=2, pady=10)
+            row += 1
+        if data.intervals is not None and data.intervals.size:
+            from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+            from matplotlib.figure import Figure
+            fig = Figure(figsize=(5.8, 3), dpi=100, constrained_layout=True)
+            ax = fig.add_subplot(111)
+            ax.hist(data.intervals, bins=min(50, max(1, int(np.sqrt(data.intervals.size)))))
+            ax.set_title(tr('Histograma dos intervalos'))
+            ax.set_xlabel(tr('Intervalo (ms)'))
+            ax.set_ylabel(tr('Contagem'))
+            canvas = FigureCanvasTkAgg(fig, master=panel)
+            canvas.draw()
+            canvas.get_tk_widget().grid(row=row, column=0, columnspan=2, sticky='ew')
+            window.interval_canvas = canvas
+        ctk.CTkButton(window, text=tr('Fechar'), command=window.destroy).pack(pady=(0, 12))
 
     def display_pulse_stats(self, data: PulseStats) -> None:
         window = ctk.CTkToplevel(self)

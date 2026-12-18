@@ -12,7 +12,7 @@ authors:
   - family-names: "Tavares"
     given-names: "Roberto"
 
-version: "0.3.0"
+version: "0.4.5"
 
 repository-code: "https://github.com/tavares1955/waitsowi"
 
@@ -29,6 +29,7 @@ keywords:
   - power spectral density
   - wavelet transform
   - HDF5
+  - WFDB
   - Python
   - scientific software
 

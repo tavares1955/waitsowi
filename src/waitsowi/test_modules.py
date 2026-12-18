@@ -27,12 +27,19 @@ class Tests(unittest.TestCase):
         with self.assertRaises(LocalizedError): g.connect(b.id,a.id,0)
     def test_catalog(self) -> None:
         from model import CATALOG
+        from modules import DEFAULTS
         src=Signal1D(valores=np.sin(np.arange(1000)*.1))
         for k,n in CATALOG.items():
-            if k.startswith('Entrada') or k in ('Lê HDF5', 'Salva HDF5'): continue
+            if 'arquivo' in DEFAULTS[k]: continue  # File I/O uses dedicated fixture tests.
             b=Graph().add(k,0,0)
             entrada = cwt(src,10,250,32,1.5,1.) if k in ('Potência wavelet','Reconstrói wavelet','Visualiza escalograma') else src
-            result=b.funcao_executiva(*([entrada]*n),viewer=lambda s:None)
+            if k in ('Estatísticas de eventos', 'Análise de intervalos entre eventos'):
+                from plugins.detecta_eventos import Plugin
+                markers = Plugin(Plugin.defaults).funcao_executiva(src)
+                args = [src, markers] if n == 2 else [markers]
+            else:
+                args = [entrada]*n
+            result=b.funcao_executiva(*args,viewer=lambda s:None)
             if k=='Wavelet CWT': self.assertIsInstance(result,Signal2D)
             elif not b.has_output: self.assertIsNone(result)
             else: self.assertIsInstance(result,Signal1D)

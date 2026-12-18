@@ -1,6 +1,6 @@
 [project]
 name = "waitsowi"
-version = "0.3.0"
+version = "0.4.5"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "customtkinter",
@@ -10,6 +10,7 @@ dependencies = [
     "h5py",
     "nuitka>=4.4.1",
     "pywavelets>=1.8.0",
+    "wfdb>=4.3,<5",
 ]
 
 [tool.uv]

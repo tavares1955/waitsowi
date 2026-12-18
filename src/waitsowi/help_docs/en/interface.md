@@ -7,3 +7,9 @@
 - Right-click a block for contextual help; empty canvas opens insertion.
 - Delete removes selection; Esc cancels selection; F1 opens help.
 - Middle button pans the canvas.
+
+- Time-domain analysis appears in the library, Modules menu and context insertion menu. Cross-correlation retains its Correlação JSON identifier.
+
+- Join is in Preprocessing; connect the first segment to blue port 1 (upper) and the second to blue port 2 (lower). Execute the sources in either order.
+
+- The Noise category contains seven synthetic signal sources in the library, Modules menu and context insertion menu. Configure and execute like other generators; use Adder to add noise to another signal.

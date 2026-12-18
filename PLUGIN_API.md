@@ -1,7 +1,7 @@
 # Waitsowi Plugin API
 
-**Software version:** 0.3.0
-**Status:** source-based reference for the local 0.3.0 release candidate, revised from RC3; API is evolving.
+**Software version:** 0.4.5
+**Status:** local 0.4.5 development version; not a published release.
 
 ## 1. Location and discovery
 
@@ -13,6 +13,7 @@ Place a trusted Python module in `src/waitsowi/plugins/`. Files beginning with `
 |---|---|---|
 | `kind` | str | Unique, nonempty persistent identifier; never use the reserved `Nenhum processamento` |
 | `category` | str | Library group; defaults to `Não classificados` |
+| `hidden_from_catalog` | bool | Optional compatibility flag; true hides insertion menus but retains registry and persistence |
 | `keywords` | tuple[str, ...] | Optional search aliases |
 | `inputs` | int | Number of inputs, from 0 to 20; default 1 |
 | `has_output` | bool | Whether the block has an output; default True |
@@ -28,7 +29,7 @@ Use `ClassVar` for class metadata. Boolean values, lists, nested dictionaries an
 | `Value` | int, float or str |
 | `Params` | dictionary with string keys and Value values |
 | `Dialog` | callable receiving title and Params, returning Params or None |
-| `DisplayData` | Signal or PulseStats |
+| `DisplayData` | Signal, PulseStats or TemporalReport |
 | `Viewer` | callable receiving DisplayData and returning None |
 
 ## 3. Execution and configuration
@@ -96,7 +97,7 @@ Use `dataclasses.replace` to preserve relevant metadata when producing derived d
 
 ## 6. Visualization and errors
 
-A viewer receives Signal1D, Signal2D or PulseStats. PulseStats is display data, not a supported signal type for propagation. Check that `viewer` is available before calling it. The graph supplies a wrapper that also selects the visualization mode from the block's `modo` parameter, with `grafico` as fallback.
+A viewer receives Signal1D, Signal2D, PulseStats or TemporalReport. PulseStats and TemporalReport are display data, not supported signal types for propagation. Check that `viewer` is available before calling it. The graph supplies a wrapper that also selects the visualization mode from the block's `modo` parameter, with `grafico` as fallback.
 
 Use `LocalizedError` for meaningful user-facing failures. Do not silently return plausible-looking numerical results after invalid inputs. Document any intentional None return. Computationally expensive algorithms execute synchronously in the graph; avoid assuming background execution or thread-safe UI access.
 
@@ -150,3 +151,28 @@ files have clickable links when rendered by GitHub. Run
 ## Built-in examples in 0.3.0
 
 `Ganho` (`plugins/ganho.py`) multiplies calibrated samples by `ganho` (default 2.0), resets calibration to identity and preserves the axis and acquisition metadata. `Energia Acumulada` integrates squared calibrated temporal samples using the trapezoidal rule, starts at zero at the first sample, preserves the axis, and changes the value unit to the squared input unit times seconds. Neither plugin changes acquisition filter metadata. Both have bilingual help and regression tests.
+
+## WFDB source example (0.4.0)
+
+`plugins/le_wfdb.py` defines kind `Lê WFDB` (English: Read WFDB), category
+`Entrada e saída`, zero inputs and one output. Defaults are
+`{'arquivo': '', 'canal': 0, 'quadro_inicial': 0, 'quadro_final': 0}`.
+Frame indices are zero-based, the end is exclusive and 0 means through EOF.
+The plugin uses `wfdb.rdheader` and `wfdb.rdrecord` with physical values and
+expanded frames, and returns a fully calibrated temporal Signal1D.
+The core contract is unchanged. The GUI's existing file dialog has a .hea
+filter; errors use LocalizedError and both help pages are discovered automatically.
+See DATA_FORMAT.md for the mapping and limitations, and test_le_wfdb.py for
+independent binary fixtures, graph execution and HDF5 export tests.
+
+## Temporal reports and events (0.4.1)
+
+TemporalReport(title, rows, unit, intervals, note) is a GUI-independent dataclass; rows map stable translation keys to int, float or None. Optional intervals contain millisecond values for histogram rendering. A table sink declares has_output=False and invokes viewer(report). For event pipelines return the standard Signal1D mask (unit 1, binary calibrated values, original axis), not a new irregular signal type. Port 1 of Event statistics is the original signal and port 2 is the mask. Existing PulseStats and its identifier remain unchanged.
+
+## Concatenating compatible signals (0.4.2)
+
+`plugins/juntar.py` exposes `kind = 'Juntar'`, `inputs = 2`, `has_output = True`, `defaults = {}` and category `Pré-processamento`. Calling `Plugin({}).funcao_executiva(a, b)` returns a new Signal1D. Unlike `second_samples` for elementwise arithmetic, Join permits different sample counts. Both inputs must be nonempty Signal1D instances with matching domain, value unit, axis unit and positive finite spacing (relative tolerance 1e-9, zero absolute tolerance); the first axis origin must be finite. Each input is calibrated separately, concatenated in port order, and stored with identity calibration. The first input supplies the remaining metadata. Existing NaN samples are retained. Errors use LocalizedError and bilingual messages. There is no change to the general plugin API.
+
+## Noise sources (0.4.5)
+
+The seven plugins expose zero inputs and one temporal Signal1D output. They inherit `NoiseSource` from the private `plugins/_noise.py` helper and validate settings both at configuration and execution. All have sample rate, duration and `unidade_ruido` (physical unit). Colored sources additionally use `rms_ruido` and `semente_ruido` (-1 for fresh entropy or 0..4294967295 for seeded NumPy RNG). Impulse noise uses `amplitude_impulso`, `probabilidade_impulso` and the same seed field. Baseline drift uses `amplitude_deriva`, `frequencia_deriva` and `taxa_deriva` (unit/s). Output has identity calibration, origin zero, temporal domain and unknown acquisition filter cutoffs. Serialized identifiers are Portuguese and remain stable independently of display language.

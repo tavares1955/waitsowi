@@ -19,7 +19,19 @@ build/
 dist/
 release/
 .build-waitsowi/
+build-windows/
+unsigned/
+signed/
+*.AppImage
+*.exe
 
+# Arquivos compactados de distribuição
+*.tar.gz
+
+# Configurações privadas
+.env
+.env.*
+exemplos/.analiseJose.json
 # Generated packages and executables
 *.tar.gz
 *.bin

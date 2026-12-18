@@ -2,6 +2,8 @@
 
 ## Descrição
 
+Módulo legado, oculto na biblioteca de inserção. Diagramas antigos mantêm o comportamento original. Para novos diagramas use [Ruído branco](ruido_branco.md), com RMS e semente configuráveis.
+
 Gera ruído gaussiano aleatório escalado pela amplitude. Não há semente configurável.
 
 ## Entradas e saídas
