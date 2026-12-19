@@ -4,6 +4,8 @@ O Waitsowi organiza processamento em diagramas de até 20 blocos. Selecione um t
 
 ## Tópicos
 
+- [Sonificar](modulos/sonificar.md)
+
 - [Estatísticas temporais](modulos/estatisticas_temporais.md)
 - [Estatísticas por janelamento](modulos/estatisticas_janelas.md)
 - [Detecção de eventos](modulos/detecta_eventos.md)

@@ -458,3 +458,26 @@ PT_LABELS.update({
     'frequencia_deriva': 'Frequência da deriva (Hz)',
     'taxa_deriva': 'Taxa de deriva linear (unidade do sinal/s)',
 })
+
+EN.update({
+    'Sonificar': 'Sonify',
+    'volume_audio': 'Volume (0–1)',
+    'velocidade_audio': 'Playback speed (×)',
+    'Parar áudio': 'Stop audio',
+    'Reproduzindo áudio.': 'Playing audio.',
+    'Áudio finalizado.': 'Audio finished.',
+    'Áudio interrompido.': 'Audio stopped.',
+    'Volume ou velocidade de áudio inválidos.': 'Invalid audio volume or playback speed.',
+    'Sonificação exige eixo temporal em segundos.': 'Sonification requires a time axis in seconds.',
+    'Sonificação exige amostras calibradas finitas.': 'Sonification requires finite calibrated samples.',
+    'Áudio excede 120 s. Selecione um intervalo ou aumente a velocidade.': 'Audio exceeds 120 s. Select an interval or increase playback speed.',
+    'Reprodutor paplay ausente. Instale pulseaudio-utils.': 'paplay player not found. Install pulseaudio-utils.',
+    'Windows PowerShell não encontrado.': 'Windows PowerShell not found.',
+    'Reprodução de áudio indisponível neste sistema.': 'Audio playback is unavailable on this system.',
+    'Não foi possível iniciar a reprodução de áudio.': 'Could not start audio playback.',
+    'Falha na reprodução. Verifique o dispositivo de áudio padrão.': 'Audio playback failed. Check the default audio device.',
+})
+PT_LABELS.update({
+    'volume_audio': 'Volume (0–1)',
+    'velocidade_audio': 'Velocidade de reprodução (×)',
+})

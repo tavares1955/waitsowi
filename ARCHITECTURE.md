@@ -1,6 +1,6 @@
 # Waitsowi Architecture
 
-**Software version:** 0.5.0
+**Software version:** 0.5.2
 **Status:**  published release.
 
 Waitsowi is a desktop environment for constructing scientific digital signal processing workflows. It separates the graphical editor, graph execution, plugin contract and persistence. This document describes the inspected implementation, not a promise of a stable API before 1.0.
@@ -103,7 +103,7 @@ When a plugin is absent or a block's saved port or parameter contract no longer 
 
 JSON stores graph topology, positions, connections, port definitions and parameters; it does not store live input buffers or numerical results. HDF5 stores signal arrays and metadata. Both writers use temporary files in the destination directory followed by replacement. Diagram loading constructs and validates a new graph without executing its modules.
 
-The software version (0.5.0), diagram schema (2) and HDF5 schema (1) are independent. Do not change schema identifiers merely for a software release. The schema-1 HDF5 reader supports missing axis metadata and acquisition cutoff/gain attributes (NaN for unknown acquisition values), including nested Signal2D origins; it never rewrites the input file.
+The software version (0.5.2), diagram schema (2) and HDF5 schema (1) are independent. Do not change schema identifiers merely for a software release. The schema-1 HDF5 reader supports missing axis metadata and acquisition cutoff/gain attributes (NaN for unknown acquisition values), including nested Signal2D origins; it never rewrites the input file.
 
 ## 7. Localization and distribution
 
@@ -162,3 +162,16 @@ All insertion surfaces share grouped_plugins. The existing correlation IDs are p
 ## Synthetic noise sources (0.4.5)
 
 Seven independent, zero-input sources in the Noise category are discovered automatically; the catalog groups and orders them identically in both languages. The private `plugins/_noise.py` helper centralizes validation, seeded NumPy random generation, finite-record Fourier shaping and Signal1D creation. It is not itself a catalog plugin. Colored sources weight FFT amplitudes by k^(-beta/2), remove DC and normalize finite-record RMS; beta = 0, 1, 2, -1, -2, respectively. Impulse noise uses independent Bernoulli event sampling and equiprobable signs. Baseline drift is deterministic, with sinusoidal and linear components. The old `ruido.py` identifier and behavior remain registered but hidden from insertion. No new dependency or schema is required.
+
+## Direct audio output (0.5.2)
+
+The automatically discovered Sonificar sink accepts one temporal Signal1D and
+has no output port. The private plugins/_audio.py helper validates and converts
+calibrated samples to normalized PCM16 mono at 44.1 kHz using NumPy/SciPy.
+It writes a temporary WAV and launches the platform's default-device player
+(paplay, Windows PowerShell SoundPlayer, or afplay) without a shell. Only one
+process is active; the GUI polls its completion and reports errors, stops it
+on demand and on confirmed exit, and cleans temporary resources. The graph
+remains synchronous during conversion, but playback is asynchronous.
+No Python dependency or interchange schema changes are required. Linux
+requires paplay on the host even when using an AppImage.

@@ -1,6 +1,6 @@
 # Waitsowi Data Formats
 
-**Software version:** 0.5.0
+**Software version:** 0.5.2
 **HDF5 schema:** 1  
 **JSON diagram schema:** 2  
 **Status:** published release.
@@ -198,3 +198,13 @@ Join returns N = N1 + N2 float64 calibrated samples: first the calibrated values
 ## 11. Synthetic noise outputs (0.4.5)
 
 All seven Noise sources return ordinary temporal Signal1D records with N = floor(sample rate × duration) float64 samples, zero axis origin, interval 1/fs, axis unit s, user-configured value unit and identity calibration. Synthetic acquisition cutoffs are unknown (NaN). Colored sources normalize the realized record to the requested RMS and remove DC. Impulse amplitude specifies the magnitude of one-sample events; baseline drift amplitude specifies the sinusoidal peak. JSON schema 2 preserves generator parameters, including the seed. HDF5 schema 1 stores the generated samples and normal metadata; it does not separately store the entire generating diagram or seed. Retain the JSON for provenance and use a fixed seed to regenerate random records.
+
+## Sonification (0.5.2)
+
+Sonificar consumes a calibrated Signal1D in the temporal domain with axis
+unit s. Its transient mono PCM16 WAV is a playback representation only:
+DC removal, Fourier resampling, peak normalization, volume and edge fades
+are applied without mutating input data or its metadata. Playback duration
+is approximately N * intervalo / velocidade_audio. The diagram records the
+volume and speed parameters; neither HDF5 schema 1 nor diagram schema 2 is
+changed. Audio normalization does not retain absolute physical amplitudes.

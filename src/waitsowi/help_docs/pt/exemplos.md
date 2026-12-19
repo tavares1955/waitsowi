@@ -27,3 +27,7 @@ Abra exemplos/juntar.json. Execute ambas as fontes: senoide (porta 1) e onda qua
 ## Ruído sintético e densidade espectral
 
 Abra exemplos/ruido.json. Execute a senoide e o Ruído rosa (RMS 0,3 V, semente 42). O Somador entrega o sinal contaminado a um Visualizador e à PSD Welch, seguida de outro Visualizador. Troque o tipo de ruído mantendo 1000 Hz, 10 s e V. Para comparar exclusivamente as cores, ligue cada fonte diretamente à PSD Welch e aumente a duração do registro. Use a mesma semente para repetir o experimento; -1 gera uma nova realização.
+
+## Sonificação de um sinal
+
+Abra exemplos/sonificar.json e execute a fonte de 440 Hz. Ajuste a velocidade para 2 para ouvir 880 Hz; use o botão Parar áudio para interromper. Consulte a [ajuda do módulo](modulos/sonificar.md).

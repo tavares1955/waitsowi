@@ -13,3 +13,5 @@
 - Juntar encontra-se em Pré-processamento; conecte o primeiro trecho à porta azul 1 (superior) e o segundo à porta azul 2 (inferior). A execução das fontes pode ocorrer em qualquer ordem.
 
 - A categoria Ruído apresenta sete fontes de sinais sintéticos na biblioteca, menu Módulos e menu de inserção contextual. Configure e execute como os demais geradores; use Somador para adicionar ruído a outro sinal.
+
+- Sonificar está em Entrada e saída. Clique na fonte para tocar e use Parar áudio na barra lateral para interromper.

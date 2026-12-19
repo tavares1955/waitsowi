@@ -43,6 +43,7 @@ from module_api import Signal, DisplayData
 from pulse_stats import PulseStats
 from temporal_stats import TemporalReport, METRICS
 from help_system import open_help, module_topic
+from plugins._audio import PLAYBACK
 import webbrowser
 
 
@@ -129,6 +130,9 @@ class Editor(ctk.CTk):
         widget = ctk.CTkButton(side, text=tr('Limpar diagrama'), command=self.clear)
         self.translatable_widgets.append((widget, 'Limpar diagrama'))
         widget.pack(fill='x', padx=10, pady=(4,12))
+        widget = ctk.CTkButton(side, text=tr('Parar áudio'), command=self.stop_audio)
+        self.translatable_widgets.append((widget, 'Parar áudio'))
+        widget.pack(fill='x', padx=10, pady=(0,12))
         work = ctk.CTkFrame(self)
         work.grid(row=0,column=1,sticky='nsew',padx=(5,10),pady=10)
         work.grid_rowconfigure(1,weight=1)
@@ -152,6 +156,7 @@ class Editor(ctk.CTk):
         self.bind('<F1>', self.context_help)
         self.draw()
         self.after(1500, self.poll_plugins)
+        self.after(200, self.poll_audio)
 
     def rebuild_library(self) -> None:
         self.filter_library()
@@ -447,6 +452,7 @@ class Editor(ctk.CTk):
         except (OSError, ValueError, RecursionError) as exc:
             self.show_info(tr('Erro ao abrir programa'), str(exc))
             return
+        PLAYBACK.stop()
         self.graph = candidate
         self.program_path = Path(filename).resolve()
         self.saved_diagram = graph_to_dict(candidate)
@@ -489,7 +495,21 @@ class Editor(ctk.CTk):
         self.stop_click()
         if self.confirm_unsaved() and messagebox.askyesno(
             tr('Sair'), tr('Deseja realmente encerrar o programa?'), parent=self):
+            PLAYBACK.stop()
             self.destroy()
+
+    def stop_audio(self):
+        PLAYBACK.stop()
+        self.say('Áudio interrompido.')
+
+    def poll_audio(self):
+        try:
+            if PLAYBACK.poll():
+                self.say('Áudio finalizado.')
+        except LocalizedError as exc:
+            self.show_info(tr('Erro de execução'), str(exc))
+        finally:
+            self.after(200, self.poll_audio)
 
     def say(self, key: str, **values: object) -> None:
         self.status_key = key
@@ -638,7 +658,7 @@ class Editor(ctk.CTk):
             return
         try:
             self.graph.execute(bid, self.display_signal)
-            self.say('Execução concluída.')
+            self.say('Reproduzindo áudio.' if PLAYBACK.active else 'Execução concluída.')
         except Exception as exc:
             self.show_info(tr('Erro de execução'), str(exc))
         finally:
@@ -720,6 +740,9 @@ class Editor(ctk.CTk):
                     raise ValueError()
                 if kind == 'Estatísticas por janelamento' and (values['duracao_janela'] <= 0 or values['passo_janela'] <= 0):
                     raise ValueError()
+                if kind == 'Sonificar':
+                    from plugins._audio import validate
+                    validate(values)
                 if kind in REGISTRY and REGISTRY[kind].category == 'Ruído':
                     from plugins._noise import NoiseSource, validate
                     plugin = REGISTRY[kind]
@@ -886,6 +909,7 @@ class Editor(ctk.CTk):
     
     def clear(self) -> None:
         if self.show_dialog(tr('Limpar'), tr('Remover todos os blocos e conexões?'), confirm=True):
+            PLAYBACK.stop()
             self.graph=Graph(); self.cancel()
     
     def pan_start(self, e: tk.Event) -> None: self.canvas.scan_mark(e.x,e.y)

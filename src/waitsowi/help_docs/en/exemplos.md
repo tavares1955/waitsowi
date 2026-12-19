@@ -27,3 +27,7 @@ Open exemplos/juntar.json. Execute both sources: sine wave (port 1) and square w
 ## Synthetic noise and spectral density
 
 Open exemplos/ruido.json. Run the sinusoid and Pink noise (RMS 0.3 V, seed 42). Adder sends the contaminated signal to a Signal viewer and to Welch PSD followed by another viewer. Try different noise types while keeping 1000 Hz, 10 s and V. To compare noise colors alone, connect each source directly to Welch PSD and increase record duration. Use the same seed to repeat the experiment; -1 generates a new realization.
+
+## Signal sonification
+
+Open exemplos/sonificar.json and execute the 440 Hz source. Set speed to 2 to hear 880 Hz; use Stop audio to interrupt playback. See the [module help](modulos/sonificar.md).

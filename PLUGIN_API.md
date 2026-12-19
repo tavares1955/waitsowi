@@ -1,6 +1,6 @@
 # Waitsowi Plugin API
 
-**Software version:** 0.5.0
+**Software version:** 0.5.2
 **Status:** published release.
 
 ## 1. Location and discovery
@@ -176,3 +176,13 @@ TemporalReport(title, rows, unit, intervals, note) is a GUI-independent dataclas
 ## Noise sources (0.4.5)
 
 The seven plugins expose zero inputs and one temporal Signal1D output. They inherit `NoiseSource` from the private `plugins/_noise.py` helper and validate settings both at configuration and execution. All have sample rate, duration and `unidade_ruido` (physical unit). Colored sources additionally use `rms_ruido` and `semente_ruido` (-1 for fresh entropy or 0..4294967295 for seeded NumPy RNG). Impulse noise uses `amplitude_impulso`, `probabilidade_impulso` and the same seed field. Baseline drift uses `amplitude_deriva`, `frequencia_deriva` and `taxa_deriva` (unit/s). Output has identity calibration, origin zero, temporal domain and unknown acquisition filter cutoffs. Serialized identifiers are Portuguese and remain stable independently of display language.
+
+## Sonify sink (0.5.2)
+
+The stable kind is Sonificar (English: Sonify), category Entrada e saída.
+It accepts one temporal Signal1D, inputs=1, has_output=False, returns None
+and does not invoke the viewer. Defaults: volume_audio=0.2 and
+velocidade_audio=1.0. The helper plugins/_audio.py validates both settings
+and audio input; the GUI validates settings before saving configuration,
+and polls the single playback manager for asynchronous errors and completion.
+No audio device is opened at plugin import/discovery time.
