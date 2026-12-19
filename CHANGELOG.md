@@ -2,6 +2,25 @@
 
 All notable changes to Waitsowi are documented in this file.
 
+## [0.5.2]
+
+### Added
+
+- Sonify (Sonificar), a terminal Signal1D audio output in Input and output.
+- Adjustable volume and playback speed, 44.1 kHz mono PCM conversion, asynchronous native playback, and Stop audio.
+- Bilingual contextual help, example diagram and automated conversion/playback lifecycle tests.
+- No new Python dependencies or JSON/HDF5 format changes; Linux needs the host paplay utility.
+
+### Validation
+
+- Eight new tests passed. Full suite: 84 entries, 78 passed and the same six missing-dependency errors as the supplied 0.5.1 base (h5py and wfdb). All 56 bilingual help topics and the offline lock check passed. Audible playback, interactive GUI and packaged builds require local validation.
+
+## [0.5.1]
+
+### Changed
+
+- TODO: document changes and validation results before tagging.
+
 ## [0.5.0]
 
 

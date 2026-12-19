@@ -29,7 +29,7 @@ Although originally motivated by the analysis of weakly electric fish signals, W
 
 ## Download and Installation
 
-Official binaries, when released, are available from [GitHub Releases](https://github.com/tavares1955/waitsowi/releases). The source in this update is **0.5.0**. The binary filenames below are templates;  Python is not required to run the packaged applications.
+Official binaries, when released, are available from [GitHub Releases](https://github.com/tavares1955/waitsowi/releases). The source in this update is **0.5.2**. The binary filenames below are templates;  Python is not required to run the packaged applications.
 
 | Platform | Package (release version) |
 |---|---|
@@ -304,3 +304,15 @@ The new **Ruído / Noise** category contains seven zero-input Signal1D sources:
 All have configurable sample rate, duration and physical unit. A seed of -1 produces a new random record on each run; nonnegative integer seeds reproduce records with identical settings and NumPy environment. The colored spectra describe finite simulated records; Brown noise is not an unbounded random walk. The legacy Noise generator remains available to old diagrams without behavioral changes, but is hidden from new insertion menus.
 
 Open `exemplos/ruido.json` to add reproducible pink noise to a sine wave and view the time-domain result and Welch PSD. Match record length, sampling interval and unit to use Adder with experimental signals. The example uses only existing dependencies and formats.
+
+## Direct audio sonification (0.5.2)
+
+**Sonify (Sonificar)** in **Input and output (Entrada e saída)** is a one-input terminal module for temporal Signal1D. It plays mono 44.1 kHz PCM16 audio on the computer's default device, without modifying the signal or saving a permanent audio file. Connect a source or processor and execute the source. Configure digital peak volume (0–1, default 0.2) and playback speed (0.01–1000×, default 1×). Faster playback raises pitch and shortens duration; the maximum output duration is 120 s. Stop audio interrupts playback; new audio replaces existing audio. Open [exemplos/sonificar.json](exemplos/sonificar.json) to hear a 440 Hz tone.
+
+On Ubuntu/Linux Mint install the system playback utility if absent:
+
+```bash
+sudo apt install pulseaudio-utils
+```
+
+A working PulseAudio or compatible PipeWire user session is required (including for AppImage). Windows uses Windows PowerShell and System.Media.SoundPlayer, and macOS uses afplay when available. No additional Python packages are required. Start with low system volume. See the [English help](src/waitsowi/help_docs/en/modulos/sonificar.md) or [Portuguese help](src/waitsowi/help_docs/pt/modulos/sonificar.md) for conversion details and limitations.

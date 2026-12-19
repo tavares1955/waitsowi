@@ -1,0 +1,42 @@
+{
+  "format": "waitsowi.diagram",
+  "version": 2,
+  "blocks": [
+    {
+      "id": "sine",
+      "kind": "Gerador senoidal",
+      "x": 30,
+      "y": 70,
+      "params": {
+        "frequência (Hz)": 440.0,
+        "amplitude": 1.0,
+        "amostragem (Hz)": 4000.0,
+        "duração (s)": 2.0
+      },
+      "inputs": 0,
+      "has_output": true
+    },
+    {
+      "id": "audio",
+      "kind": "Sonificar",
+      "x": 310,
+      "y": 70,
+      "params": {
+        "volume_audio": 0.2,
+        "velocidade_audio": 1.0
+      },
+      "inputs": 1,
+      "has_output": false
+    }
+  ],
+  "connections": [
+    {
+      "id": "audio-link",
+      "source": "sine",
+      "target": "audio",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    }
+  ]
+}
