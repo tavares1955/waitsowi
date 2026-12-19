@@ -39,7 +39,17 @@ class Tests(unittest.TestCase):
                 args = [src, markers] if n == 2 else [markers]
             else:
                 args = [entrada]*n
-            result=b.funcao_executiva(*args,viewer=lambda s:None)
+            if b._plugin.kind == 'Sonificar':
+                from unittest.mock import patch
+                plugin_globals = (
+                    b._plugin.funcao_executiva.__func__.__globals__
+                )
+                playback = plugin_globals['PLAYBACK']
+                with patch.object(playback, 'play') as play:
+                    result = b.funcao_executiva(*args, viewer=lambda s: None)
+                play.assert_called_once()
+            else:
+                result = b.funcao_executiva(*args, viewer=lambda s: None)
             if k=='Wavelet CWT': self.assertIsInstance(result,Signal2D)
             elif not b.has_output: self.assertIsNone(result)
             else: self.assertIsInstance(result,Signal1D)

@@ -77,8 +77,8 @@ class AudioTests(unittest.TestCase):
         self.addCleanup(manager.stop)
         process = Mock()
         process.poll.return_value = None
-        with patch('plugins._audio._command', return_value=(['player'], {})), \
-             patch('plugins._audio.subprocess.Popen', return_value=process):
+        with patch.dict(Playback.play.__globals__, {'_command': Mock(return_value=(['player'], {}))}), \
+             patch.object(Playback.play.__globals__['subprocess'], 'Popen', return_value=process):
             manager.play(np.zeros(10, dtype='<i2'))
             folder = Path(manager.temp.name)
             self.assertTrue((folder/'audio.wav').exists())
