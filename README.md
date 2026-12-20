@@ -25,11 +25,12 @@ Although originally motivated by the analysis of weakly electric fish signals, W
 - Time-domain analysis: descriptive and windowed statistics, event detection, event amplitudes/rates and inter-event intervals with histogram.
 - Signal generation and visualization.
 - Join two compatible Signal1D segments in sequence.
+- Interactive Signal1D metadata editor.
 - English and Brazilian Portuguese interfaces.
 
 ## Download and Installation
 
-Official binaries, when released, are available from [GitHub Releases](https://github.com/tavares1955/waitsowi/releases). The source in this update is **0.5.2**. The binary filenames below are templates;  Python is not required to run the packaged applications.
+Official binaries, when released, are available from [GitHub Releases](https://github.com/tavares1955/waitsowi/releases). The source in this update is **0.6.0**. The binary filenames below are templates;  Python is not required to run the packaged applications.
 
 | Platform | Package (release version) |
 |---|---|
@@ -305,9 +306,9 @@ All have configurable sample rate, duration and physical unit. A seed of -1 prod
 
 Open `exemplos/ruido.json` to add reproducible pink noise to a sine wave and view the time-domain result and Welch PSD. Match record length, sampling interval and unit to use Adder with experimental signals. The example uses only existing dependencies and formats.
 
-## Direct audio sonification (0.5.2)
+## Direct audio sonification (0.5.3)
 
-**Sonify (Sonificar)** in **Input and output (Entrada e saída)** is a one-input terminal module for temporal Signal1D. It plays mono 44.1 kHz PCM16 audio on the computer's default device, without modifying the signal or saving a permanent audio file. Connect a source or processor and execute the source. Configure digital peak volume (0–1, default 0.2) and playback speed (0.01–1000×, default 1×). Faster playback raises pitch and shortens duration; the maximum output duration is 120 s. Stop audio interrupts playback; new audio replaces existing audio. Open [exemplos/sonificar.json](exemplos/sonificar.json) to hear a 440 Hz tone.
+**Sonify (Sonificar)** in **Input and output (Entrada e saída)** is a one-input terminal module for temporal Signal1D. It plays mono 44.1 kHz PCM16 audio on the computer's default device, without modifying the signal or saving a permanent audio file. Connect a source or processor and execute the source. Configure digital peak volume (0–1, default 0.2) and playback speed (0.01–1000×, default 1×). Faster playback raises pitch and shortens duration; the maximum output duration is 600 s (10 minutes) after applying playback speed. Preparation is synchronous and long records can temporarily block the editor and require more memory; playback itself is asynchronous. Stop audio interrupts playback; new audio replaces existing audio. Open [exemplos/sonificar.json](exemplos/sonificar.json) to hear a 440 Hz tone.
 
 On Ubuntu/Linux Mint install the system playback utility if absent:
 
@@ -316,3 +317,11 @@ sudo apt install pulseaudio-utils
 ```
 
 A working PulseAudio or compatible PipeWire user session is required (including for AppImage). Windows uses Windows PowerShell and System.Media.SoundPlayer, and macOS uses afplay when available. No additional Python packages are required. Start with low system volume. See the [English help](src/waitsowi/help_docs/en/modulos/sonificar.md) or [Portuguese help](src/waitsowi/help_docs/pt/modulos/sonificar.md) for conversion details and limitations.
+
+## Wavelet memory protection (0.5.4)
+
+CWT and Signal2D HDF5 read/write share a 2 GiB coefficient-matrix limit (complex128, 16 bytes per coefficient). RAM is estimated before CWT, inverse, wavelet power, scalogram rendering and Signal2D HDF5 operations. The estimate includes temporary allocations and a safety margin; if the OS cannot supply memory information, the hard cap and localized allocation-error handling remain in effect. No additional Python packages are required. The exact memory use depends on signal length and available resources; the OS can still terminate a process in extreme low-memory conditions. Use fewer scales or a shorter interval if needed.
+
+## Signal1D Editor (0.6.0)
+
+In **Preprocessing (Pré-processamento)**, insert **Signal1D Editor (Editor Signal1D)** between a Signal1D source/processor and a viewer or Save HDF5. Execute the source to open a modal metadata form. All 18 stored editable metadata fields are shown; sample count, interval, sample rate, Nyquist and nominal duration are read-only (time-specific quantities apply only to a time axis in seconds). No sample values are displayed. Update validates the form, closes the dialog and propagates an independent Signal1D with identical raw samples and spacing. Cancel, Escape or closing the window discard edits and propagate the unchanged input. Domain, axes and calibration edits change interpretation, not sample values or sampling; a blank axis unit is inferred by the constructor. The editor has no persistent diagram parameters and does not rewrite the source file. Connect Save HDF5 to persist changes. Open [exemplos/editor_signal1d.json](exemplos/editor_signal1d.json) for a working diagram.

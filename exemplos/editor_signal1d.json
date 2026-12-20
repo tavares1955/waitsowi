@@ -1,0 +1,58 @@
+{
+  "format": "waitsowi.diagram",
+  "version": 2,
+  "blocks": [
+    {
+      "id": "source",
+      "kind": "Gerador senoidal",
+      "x": 30,
+      "y": 70,
+      "params": {
+        "frequência (Hz)": 10.0,
+        "amplitude": 1.0,
+        "amostragem (Hz)": 1000.0,
+        "duração (s)": 1.0
+      },
+      "inputs": 0,
+      "has_output": true
+    },
+    {
+      "id": "metadata",
+      "kind": "Editor Signal1D",
+      "x": 280,
+      "y": 70,
+      "params": {},
+      "inputs": 1,
+      "has_output": true
+    },
+    {
+      "id": "viewer",
+      "kind": "Visualizador",
+      "x": 530,
+      "y": 70,
+      "params": {
+        "modo": "grafico"
+      },
+      "inputs": 1,
+      "has_output": false
+    }
+  ],
+  "connections": [
+    {
+      "id": "source-metadata",
+      "source": "source",
+      "target": "metadata",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    },
+    {
+      "id": "metadata-viewer",
+      "source": "metadata",
+      "target": "viewer",
+      "input_index": 0,
+      "c1": null,
+      "c2": null
+    }
+  ]
+}

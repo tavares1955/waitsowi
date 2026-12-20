@@ -14,6 +14,8 @@ from pulse_stats import PulseStats
 from temporal_stats import TemporalReport
 DisplayData: TypeAlias = Signal | PulseStats | TemporalReport
 Viewer: TypeAlias = Callable[[DisplayData], None]
+# Runtime UI receives editable and read-only text snapshots, not signal arrays.
+MetadataEditor: TypeAlias = Callable[[dict[str, str], dict[str, str]], dict[str, str] | None]
 
 class ModuleBase(ABC):
     kind: str
@@ -32,6 +34,12 @@ class ModuleBase(ABC):
             return False
         self.params.update(values)
         return True
+
+    def execute_with_context(self, entrada: Signal | None = None,
+                             *outras: Signal, viewer: Viewer | None = None,
+                             metadata_editor: MetadataEditor | None = None) -> Signal | None:
+        """Optional runtime UI context; legacy plugins keep their signatures."""
+        return self.funcao_executiva(entrada, *outras, viewer=viewer)
 
     @abstractmethod
     def funcao_executiva(self, entrada: Signal | None = None,

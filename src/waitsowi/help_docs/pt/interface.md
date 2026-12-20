@@ -15,3 +15,5 @@
 - A categoria Ruído apresenta sete fontes de sinais sintéticos na biblioteca, menu Módulos e menu de inserção contextual. Configure e execute como os demais geradores; use Somador para adicionar ruído a outro sinal.
 
 - Sonificar está em Entrada e saída. Clique na fonte para tocar e use Parar áudio na barra lateral para interromper.
+
+- Editor Signal1D está em Pré-processamento. Execute uma fonte conectada ao módulo para abrir os metadados; Atualizar confirma e Cancelar descarta as edições.

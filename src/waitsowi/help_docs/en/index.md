@@ -4,6 +4,8 @@ Waitsowi organizes processing into diagrams of up to 20 blocks. Select a topic i
 
 ## Topics
 
+- [Signal1D Editor](modulos/editor_signal1d.md)
+
 - [Sonify](modulos/sonificar.md)
 
 - [Temporal statistics](modulos/estatisticas_temporais.md)

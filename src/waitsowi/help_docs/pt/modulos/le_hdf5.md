@@ -16,6 +16,8 @@ Valores iniciais (ajuste conforme o experimento):
 
 - arquivo: (vazio)
 
+Signal2D: o limite da matriz complex128 descomprimida é 2 GiB. A leitura estima a RAM adicional necessária antes de carregar os coeficientes e informa falhas de alocação. Arquivos maiores que 512 MiB podem não abrir em versões anteriores do Waitsowi.
+
 ## Exemplo
 
 Use este módulo como fonte e conecte um visualizador.

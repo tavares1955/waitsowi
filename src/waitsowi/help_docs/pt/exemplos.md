@@ -31,3 +31,7 @@ Abra exemplos/ruido.json. Execute a senoide e o Ruído rosa (RMS 0,3 V, semente 
 ## Sonificação de um sinal
 
 Abra exemplos/sonificar.json e execute a fonte de 440 Hz. Ajuste a velocidade para 2 para ouvir 880 Hz; use o botão Parar áudio para interromper. Consulte a [ajuda do módulo](modulos/sonificar.md).
+
+## Editor Signal1D
+
+Abra exemplos/editor_signal1d.json, clique no gerador e edite a identificação ou unidade física. Atualize para enviar o sinal ao visualizador ou cancele para manter os metadados originais.

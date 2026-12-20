@@ -17,7 +17,7 @@ from i18n import LocalizedError
 from module_api import Params, samples, Signal
 
 RATE = 44100
-MAX_SECONDS = 120
+MAX_SECONDS = 600
 DEFAULTS: Params = {'volume_audio': 0.2, 'velocidade_audio': 1.0}
 
 
@@ -43,7 +43,7 @@ def to_pcm(signal: Signal | None, params: Params) -> np.ndarray:
         raise LocalizedError('Sonificação exige amostras calibradas finitas.')
     duration = signal.duracao / speed
     if not math.isfinite(duration) or duration > MAX_SECONDS:
-        raise LocalizedError('Áudio excede 120 s. Selecione um intervalo ou aumente a velocidade.')
+        raise LocalizedError('Áudio excede 600 s. Selecione um intervalo ou aumente a velocidade.')
     count = max(1, round(duration * RATE))
     peak = float(np.max(np.abs(x)))
     if volume == 0 or peak == 0 or np.min(x) == np.max(x):

@@ -14,6 +14,8 @@ Double-click to open configuration. Check parameters and units before running.
 
 No configurable parameters.
 
+Reconstruction checks required additional memory before processing the existing matrix and reports allocation failures. Reduce scales or duration, or free memory, if needed.
+
 ## Example
 
 Use a known recording or synthetic signal and check the result in the viewer.

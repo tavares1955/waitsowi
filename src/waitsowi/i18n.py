@@ -82,12 +82,13 @@ def tr(key: str, **values: object) -> str:
 
 class LocalizedError(ValueError):
     """Erro com chave estável, traduzido no momento da exibição."""
-    def __init__(self, key: str) -> None:
+    def __init__(self, key: str, **values: object) -> None:
         self.key = key
+        self.values = values
         super().__init__(key)
 
     def __str__(self) -> str:
-        return tr(self.key)
+        return tr(self.key, **self.values)
 
 EN.update({
     'frequência (Hz)': 'frequency (Hz)', 'amplitude': 'amplitude',
@@ -236,7 +237,19 @@ EN.update({
     'Signal2D inválido.': 'Invalid Signal2D.', 'Operação exige Signal2D.': 'Operation requires Signal2D.',
     'Operação exige Signal1D temporal não vazio.': 'Operation requires a nonempty time-domain Signal1D.',
     'Parâmetros CWT inválidos.': 'Invalid CWT parameters.',
-    'Matriz CWT excede 512 MiB; reduza escalas ou duração.': 'CWT matrix exceeds 512 MiB; reduce scales or duration.',
+    'Matriz CWT excede 2 GiB; reduza escalas ou duração.': 'CWT matrix exceeds 2 GiB; reduce scales or duration.',
+    'Não foi possível alocar memória. Reduza escalas ou duração, ou libere memória.':
+        'Could not allocate memory. Reduce scales or duration, or free memory.',
+    ('Memória insuficiente para operação wavelet.\n'
+     'Amostras: {samples}; escalas: {scales}.\n'
+     'Matriz: {matrix:.1f} MiB; memória adicional estimada: {required:.1f} MiB; '
+     'disponível: {available:.1f} MiB.\n'
+     'Reduza escalas ou duração, ou libere memória.'):
+        ('Insufficient memory for wavelet operation.\n'
+         'Samples: {samples}; scales: {scales}.\n'
+         'Matrix: {matrix:.1f} MiB; estimated additional memory: {required:.1f} MiB; '
+         'available: {available:.1f} MiB.\n'
+         'Reduce scales or duration, or free memory.'),
     'Selecione pelo menos duas escalas.': 'Select at least two scales.',
     'Formato HDF5 Signal2D não suportado.': 'Unsupported Signal2D HDF5 format.',
     'Signal2D HDF5 inválido.': 'Invalid HDF5 Signal2D.',
@@ -470,7 +483,7 @@ EN.update({
     'Volume ou velocidade de áudio inválidos.': 'Invalid audio volume or playback speed.',
     'Sonificação exige eixo temporal em segundos.': 'Sonification requires a time axis in seconds.',
     'Sonificação exige amostras calibradas finitas.': 'Sonification requires finite calibrated samples.',
-    'Áudio excede 120 s. Selecione um intervalo ou aumente a velocidade.': 'Audio exceeds 120 s. Select an interval or increase playback speed.',
+    'Áudio excede 600 s. Selecione um intervalo ou aumente a velocidade.': 'Audio exceeds 600 s. Select an interval or increase playback speed.',
     'Reprodutor paplay ausente. Instale pulseaudio-utils.': 'paplay player not found. Install pulseaudio-utils.',
     'Windows PowerShell não encontrado.': 'Windows PowerShell not found.',
     'Reprodução de áudio indisponível neste sistema.': 'Audio playback is unavailable on this system.',
@@ -480,4 +493,42 @@ EN.update({
 PT_LABELS.update({
     'volume_audio': 'Volume (0–1)',
     'velocidade_audio': 'Velocidade de reprodução (×)',
+})
+
+# Interactive Signal1D editor.
+EN.update({
+    'Editor Signal1D': 'Signal1D Editor',
+    'Atualizar': 'Update',
+    'Versão dos metadados Signal1D': 'Signal1D metadata version',
+    'Domínio do sinal (código)': 'Signal domain (code)',
+    'Resolução do conversor A/D (bits)': 'ADC resolution (bits)',
+    'Corte passa-baixas (Hz)': 'Low-pass cutoff (Hz)',
+    'Corte passa-altas (Hz)': 'High-pass cutoff (Hz)',
+    'Origem do eixo': 'Axis origin',
+    'Unidade do eixo': 'Axis unit',
+    'Inclinação da calibração': 'Calibration slope',
+    'Offset da calibração': 'Calibration offset',
+    'Unidade física do sinal': 'Physical signal unit',
+    'Ganho do amplificador': 'Amplifier gain',
+    'Data de aquisição (AAAA-MM-DD)': 'Acquisition date (YYYY-MM-DD)',
+    'Local de aquisição': 'Acquisition location',
+    'Identificação': 'Identification',
+    'Pesquisador': 'Researcher',
+    'Campo livre 1': 'Free field 1',
+    'Campo livre 2': 'Free field 2',
+    'Campo livre 3': 'Free field 3',
+    'Quantidade de valores': 'Number of values',
+    'Intervalo entre amostras (unidade do eixo)': 'Sample spacing (axis unit)',
+    'Taxa de amostragem (Hz; eixo temporal em s)': 'Sample rate (Hz; time axis in s)',
+    'Frequência de Nyquist (Hz; eixo temporal em s)': 'Nyquist frequency (Hz; time axis in s)',
+    'Duração nominal (s; eixo temporal em s)': 'Nominal duration (s; time axis in s)',
+    'Não se aplica': 'Not applicable',
+    'Editor Signal1D exige uma entrada Signal1D.': 'Signal1D Editor requires a Signal1D input.',
+    'Campos de metadados inválidos ou não editáveis.': 'Invalid or non-editable metadata fields.',
+    'Valor inválido no campo: {field}.': 'Invalid value in field: {field}.',
+    'Diálogo de metadados indisponível.': 'Metadata dialog unavailable.',
+    'Edite somente os metadados. Alterar domínio, unidade ou calibração não converte as amostras.': 'Edit metadata only. Changing domain, unit or calibration does not convert samples.',
+    'Somente leitura': 'Read-only',
+    'Metadados editáveis': 'Editable metadata',
+    'Os metadados serão exibidos quando o módulo receber um Signal1D.': 'Metadata will be displayed when the module receives a Signal1D.',
 })

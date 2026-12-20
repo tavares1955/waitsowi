@@ -48,6 +48,8 @@ class Tests(unittest.TestCase):
                 with patch.object(playback, 'play') as play:
                     result = b.funcao_executiva(*args, viewer=lambda s: None)
                 play.assert_called_once()
+            elif k == 'Editor Signal1D':
+                result = b.funcao_executiva(*args, metadata_editor=lambda fields, readonly: None)
             else:
                 result = b.funcao_executiva(*args, viewer=lambda s: None)
             if k=='Wavelet CWT': self.assertIsInstance(result,Signal2D)

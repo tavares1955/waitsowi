@@ -16,6 +16,8 @@ Valores iniciais (ajuste conforme o experimento):
 
 - arquivo: (vazio)
 
+Signal2D: a matriz complex128 está limitada a 2 GiB. A gravação verifica a memória adicional e informa falhas de alocação; preserva a gravação atômica sem substituir o destino em caso de falha.
+
 ## Exemplo
 
 Use um registro ou sinal sintético conhecido e confira o resultado na saída ou janela correspondente.

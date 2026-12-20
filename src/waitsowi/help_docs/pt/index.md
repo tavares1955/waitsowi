@@ -4,6 +4,8 @@ O Waitsowi organiza processamento em diagramas de até 20 blocos. Selecione um t
 
 ## Tópicos
 
+- [Editor Signal1D](modulos/editor_signal1d.md)
+
 - [Sonificar](modulos/sonificar.md)
 
 - [Estatísticas temporais](modulos/estatisticas_temporais.md)

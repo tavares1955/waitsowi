@@ -1,6 +1,6 @@
 # Waitsowi Plugin API
 
-**Software version:** 0.5.2
+**Software version:** 0.6.0
 **Status:** published release.
 
 ## 1. Location and discovery
@@ -31,6 +31,7 @@ Use `ClassVar` for class metadata. Boolean values, lists, nested dictionaries an
 | `Dialog` | callable receiving title and Params, returning Params or None |
 | `DisplayData` | Signal, PulseStats or TemporalReport |
 | `Viewer` | callable receiving DisplayData and returning None |
+| `MetadataEditor` | callable receiving editable and read-only string dictionaries, returning edited dictionary or None |
 
 ## 3. Execution and configuration
 
@@ -177,7 +178,7 @@ TemporalReport(title, rows, unit, intervals, note) is a GUI-independent dataclas
 
 The seven plugins expose zero inputs and one temporal Signal1D output. They inherit `NoiseSource` from the private `plugins/_noise.py` helper and validate settings both at configuration and execution. All have sample rate, duration and `unidade_ruido` (physical unit). Colored sources additionally use `rms_ruido` and `semente_ruido` (-1 for fresh entropy or 0..4294967295 for seeded NumPy RNG). Impulse noise uses `amplitude_impulso`, `probabilidade_impulso` and the same seed field. Baseline drift uses `amplitude_deriva`, `frequencia_deriva` and `taxa_deriva` (unit/s). Output has identity calibration, origin zero, temporal domain and unknown acquisition filter cutoffs. Serialized identifiers are Portuguese and remain stable independently of display language.
 
-## Sonify sink (0.5.2)
+## Sonify sink (0.5.3)
 
 The stable kind is Sonificar (English: Sonify), category Entrada e saída.
 It accepts one temporal Signal1D, inputs=1, has_output=False, returns None
@@ -185,4 +186,14 @@ and does not invoke the viewer. Defaults: volume_audio=0.2 and
 velocidade_audio=1.0. The helper plugins/_audio.py validates both settings
 and audio input; the GUI validates settings before saving configuration,
 and polls the single playback manager for asynchronous errors and completion.
-No audio device is opened at plugin import/discovery time.
+No audio device is opened at plugin import/discovery time. The helper rejects
+output durations above 600 s (nominal Signal1D duration divided by playback
+speed). Preparation remains synchronous; playback is asynchronous.
+
+## Wavelet memory management (0.5.4)
+
+Wavelet CWT, inverse, wavelet power and Signal2D HDF5 use the internal shared coefficient cap of 2 GiB (N x scales x 16 bytes). The viewer estimates its reduced-grid and row workspace. Before large allocations, `plugins/_memory.py` checks estimated additional memory against OS availability when known. Its `allocation_guard` converts MemoryError to LocalizedError; do not assume that a successful estimate guarantees allocation. The LocalizedError constructor now accepts optional keyword values for delayed translation of formatted diagnostics. Existing single-key usage remains unchanged. Signal2D coefficients remain complex128 and the graph must continue sharing them read-only rather than creating full copies.
+
+## Interactive runtime metadata context (0.6.0)
+
+The optional `MetadataEditor` callback accepts two dictionaries of strings (editable fields, read-only fields); it returns a complete dictionary of revised editable fields or None for cancel. `Graph.execute(source_id, viewer, metadata_editor=callback)` passes it to `Block.funcao_executiva` and the new overridable `ModuleBase.execute_with_context` hook. Its inherited implementation calls the unchanged legacy `funcao_executiva(..., viewer=viewer)`. Ordinary plugins require no changes. The built-in Editor Signal1D overrides the hook and exposes the optional callback to its execution method directly; without it, a localized error is raised. Its stable kind is Editor Signal1D, English display Signal1D Editor, category Pré-processamento, one input and one output, defaults empty. It accepts Signal1D only, including empty signals. Cancel returns the unchanged input. Valid updates produce a separate Signal1D with unchanged raw values and spacing; fields are validated before output. No GUI dependency is imported by plugin discovery.
