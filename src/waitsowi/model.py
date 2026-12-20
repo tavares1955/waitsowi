@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from i18n import LocalizedError
 from modules import REGISTRY, CATALOG, DEFAULTS, Dialog, Viewer
-from module_api import Stub, ModuleBase
+from module_api import Stub, ModuleBase, MetadataEditor
 from signal1d import Signal1D
 from signal2d import Signal2D
 from module_api import Signal
@@ -61,8 +61,10 @@ class Block:
         return self._plugin.config(dialog)
 
     def funcao_executiva(self, entrada: Signal | None = None,
-                         *outras: Signal, viewer: Viewer | None = None) -> Signal | None:
-        return self._plugin.funcao_executiva(entrada, *outras, viewer=viewer)
+                         *outras: Signal, viewer: Viewer | None = None,
+                         metadata_editor: MetadataEditor | None = None) -> Signal | None:
+        return self._plugin.execute_with_context(entrada, *outras, viewer=viewer,
+                                                 metadata_editor=metadata_editor)
 
     @property
     def inputs(self) -> int:
@@ -130,13 +132,16 @@ class Graph:
         self.edges[e.id] = e
         return e
 
-    def execute(self, bid: str, viewer: Callable[[DisplayData, str], None]) -> None:
+    def execute(self, bid: str, viewer: Callable[[DisplayData, str], None],
+                *, metadata_editor: MetadataEditor | None = None) -> None:
         if self.blocks[bid].inputs:
             raise LocalizedError('Somente fontes podem ser executadas manualmente.')
         queue: deque[tuple[str, Signal]] = deque()
         def run(node: str, args: list[Signal]) -> None:
             block = self.blocks[node]
-            result = block.funcao_executiva(*args, viewer=lambda data: viewer(data, str(block.params.get("modo", "grafico"))))
+            result = block.funcao_executiva(
+                *args, viewer=lambda data: viewer(data, str(block.params.get("modo", "grafico"))),
+                metadata_editor=metadata_editor)
             if result is not None and block.has_output:
                 queue.append((node, result))
         try:

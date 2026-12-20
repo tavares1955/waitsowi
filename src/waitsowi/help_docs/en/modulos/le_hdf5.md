@@ -16,6 +16,8 @@ Initial values (adjust for the experiment):
 
 - file: (empty)
 
+Signal2D: the uncompressed complex128 matrix limit is 2 GiB. Reading estimates required additional RAM before loading coefficients and reports allocation failures. Files larger than the previous 512 MiB matrix cap may not open in earlier Waitsowi versions.
+
 ## Example
 
 Use this module as a source and connect a viewer.

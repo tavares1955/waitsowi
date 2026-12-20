@@ -11,7 +11,7 @@ from library_catalog import grouped_plugins
 from model import Graph
 from modules import REGISTRY
 from persistence import graph_from_dict, graph_to_dict, load_graph
-from plugins._audio import DEFAULTS, Playback, RATE, to_pcm, validate, write_wave
+from plugins._audio import DEFAULTS, MAX_SECONDS, Playback, RATE, to_pcm, validate, write_wave
 from signal1d import Signal1D
 
 
@@ -54,7 +54,7 @@ class AudioTests(unittest.TestCase):
                     Signal1D(valores=[np.inf]),
                     Signal1D(valores=[1], dominio='frequencia'),
                     Signal1D(valores=[1], unidade_eixo='ms'),
-                    Signal1D(valores=[1,2], intervalo=61)):
+                    Signal1D(valores=[1,2], intervalo=301)):
             with self.subTest(signal=sig), self.assertRaises(LocalizedError):
                 to_pcm(sig, DEFAULTS)
         for params in ({'volume_audio': -1}, {'volume_audio': 1.1},
@@ -62,6 +62,50 @@ class AudioTests(unittest.TestCase):
                        {'velocidade_audio': 1001}, {'velocidade_audio': np.inf}):
             with self.subTest(params=params), self.assertRaises(LocalizedError):
                 validate(DEFAULTS | params)
+
+    def test_duration_limit(self):
+        self.assertEqual(MAX_SECONDS, 600)
+        for duration in (599, 600):
+            with self.subTest(duration=duration):
+                # Silence still produces the full PCM buffer, not a truncated one.
+                sig = Signal1D(valores=[0], intervalo=duration)
+                pcm = to_pcm(sig, DEFAULTS)
+                self.assertEqual(pcm.size, duration * RATE)
+                self.assertEqual(pcm.dtype, np.dtype('<i2'))
+                self.assertFalse(pcm.any())
+        # The limit concerns playback duration, not the original record length.
+        sig = Signal1D(valores=[1, -1], intervalo=601)
+        self.addCleanup(set_language, 'pt')
+        for lang, expected in (('pt', 'Áudio excede 600 s.'),
+                               ('en', 'Audio exceeds 600 s.')):
+            with self.subTest(lang=lang):
+                set_language(lang)
+                with self.assertRaisesRegex(LocalizedError, expected):
+                    to_pcm(sig, DEFAULTS | {'velocidade_audio': 2})
+        set_language('pt')
+
+    def test_full_length_nonconstant_audio(self):
+        # A 1200 s input played at 2x generates 600 s of real audio.
+        fs = 1000
+        raw = np.sin(2*np.pi*220*np.arange(1200*fs)/fs)
+        sig = Signal1D(valores=raw, intervalo=1/fs)
+        pcm = to_pcm(sig, DEFAULTS | {'velocidade_audio': 2})
+        self.assertEqual(pcm.size, 600*RATE)
+        self.assertEqual(pcm.dtype, np.dtype('<i2'))
+        self.assertEqual((pcm[0], pcm[-1]), (0, 0))
+        # Check the middle of the record without a second large FFT.
+        segment = pcm[300*RATE:301*RATE].astype(float)
+        spectrum = np.abs(np.fft.rfft(segment))
+        self.assertEqual(np.argmax(spectrum), 440)
+        self.assertLessEqual(np.max(np.abs(pcm)), round(32767*.2))
+        self.assertGreater(np.max(np.abs(segment)), 0)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)/'audio.wav'
+            write_wave(path, pcm)
+            with wave.open(str(path), 'rb') as f:
+                self.assertEqual(f.getnframes(), 600*RATE)
+                self.assertEqual((f.getnchannels(), f.getsampwidth(), f.getframerate()), (1,2,RATE))
+            self.assertEqual(path.stat().st_size, 44 + 600*RATE*2)
 
     def test_wav(self):
         pcm = np.array([-32767,0,32767], dtype='<i2')

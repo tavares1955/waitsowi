@@ -44,6 +44,7 @@ from pulse_stats import PulseStats
 from temporal_stats import TemporalReport, METRICS
 from help_system import open_help, module_topic
 from plugins._audio import PLAYBACK
+from plugins._memory import allocation_guard, check_workspace
 import webbrowser
 
 
@@ -657,12 +658,19 @@ class Editor(ctk.CTk):
         if bid not in self.graph.blocks:
             return
         try:
-            self.graph.execute(bid, self.display_signal)
+            self.graph.execute(bid, self.display_signal, metadata_editor=self.edit_signal1d_metadata)
             self.say('Reproduzindo áudio.' if PLAYBACK.active else 'Execução concluída.')
+        except MemoryError:
+            self.show_info(tr('Erro de execução'), tr('Não foi possível alocar memória. Reduza escalas ou duração, ou libere memória.'))
         except Exception as exc:
             self.show_info(tr('Erro de execução'), str(exc))
         finally:
             self.draw()
+
+    def edit_signal1d_metadata(self, editable: dict[str, str],
+                               readonly: dict[str, str]) -> dict[str, str] | None:
+        from plugins._signal1d_editor_dialog import edit_metadata
+        return edit_metadata(self, editable, readonly)
 
     def module_dialog(self, kind: str, params: Params) -> Params | None:
         if kind in ('Periodograma', 'PSD Welch'):
@@ -722,7 +730,7 @@ class Editor(ctk.CTk):
             if key == 'arquivo':
                 ctk.CTkButton(dialog, text=tr('Procurar'), command=lambda ent=entry: browse(ent)).grid(row=row,column=2,padx=8)
         if not params:
-            ctk.CTkLabel(dialog,text=tr('Sem parâmetros configuráveis.')).grid(row=0,column=0,columnspan=2,padx=15,pady=15)
+            ctk.CTkLabel(dialog,text=tr('Os metadados serão exibidos quando o módulo receber um Signal1D.' if kind == 'Editor Signal1D' else 'Sem parâmetros configuráveis.')).grid(row=0,column=0,columnspan=2,padx=15,pady=15)
         if kind == 'Detecção de eventos':
             ctk.CTkLabel(dialog, text=tr('Picos: altura/proeminência relativas e polaridade. Cruzamentos: limiar absoluto.'),
                          wraplength=480).grid(row=len(params), column=0, columnspan=2, pady=5)
@@ -862,15 +870,15 @@ class Editor(ctk.CTk):
                      wraplength=540).grid(row=len(data.rows), column=0, columnspan=2, pady=10)
         ctk.CTkButton(window, text=tr('Fechar'), command=window.destroy).pack(pady=(0, 12))
 
+    @allocation_guard
     def display_scalogram(self, data: Signal2D) -> None:
         from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
         from matplotlib.figure import Figure
-        window = ctk.CTkToplevel(self)
-        window.title(tr('Visualiza escalograma'))
-        fig = Figure(figsize=(9,5), dpi=100, constrained_layout=True)
-        ax = fig.add_subplot(111)
         # Máximo por grupo temporal preserva eventos breves na visualização.
         step = max(1, (data.numero_amostras+3999)//4000)
+        columns = (data.numero_amostras + step - 1)//step
+        check_workspace(data.numero_amostras, data.escalas.size,
+                        24*data.numero_amostras + 128*data.escalas.size*columns)
         starts = np.arange(0,data.numero_amostras,step)
         power = np.empty((data.frequencias.size,starts.size))
         for i,row in enumerate(data.valores):
@@ -880,13 +888,21 @@ class Editor(ctk.CTk):
         edges = np.r_[starts,data.numero_amostras]*data.intervalo-data.intervalo/2
         freq = data.frequencias
         fe = np.exp(np.r_[1.5*np.log(freq[0])-.5*np.log(freq[1]), (np.log(freq[:-1])+np.log(freq[1:]))/2, 1.5*np.log(freq[-1])-.5*np.log(freq[-2])])
-        image = ax.pcolormesh(edges,fe,db,shading='flat',vmin=-60,vmax=0)
-        ax.set_yscale('log'); ax.set_xlabel(tr('Tempo (s)')); ax.set_ylabel(tr('Frequência (Hz)'))
-        ax.set_title(tr('Escalograma de potência'))
-        fig.colorbar(image,ax=ax,label=tr('Potência relativa (dB)'))
-        canvas = FigureCanvasTkAgg(fig,master=window)
-        canvas.draw(); canvas.get_tk_widget().pack(fill='both',expand=True)
-        NavigationToolbar2Tk(canvas,window).update()
+        window = ctk.CTkToplevel(self)
+        try:
+            window.title(tr('Visualiza escalograma'))
+            fig = Figure(figsize=(9,5), dpi=100, constrained_layout=True)
+            ax = fig.add_subplot(111)
+            image = ax.pcolormesh(edges,fe,db,shading='flat',vmin=-60,vmax=0)
+            ax.set_yscale('log'); ax.set_xlabel(tr('Tempo (s)')); ax.set_ylabel(tr('Frequência (Hz)'))
+            ax.set_title(tr('Escalograma de potência'))
+            fig.colorbar(image,ax=ax,label=tr('Potência relativa (dB)'))
+            canvas = FigureCanvasTkAgg(fig,master=window)
+            canvas.draw(); canvas.get_tk_widget().pack(fill='both',expand=True)
+            NavigationToolbar2Tk(canvas,window).update()
+        except Exception:
+            window.destroy()
+            raise
 
     def hover(self, e: tk.Event) -> None:
         if self.pending:

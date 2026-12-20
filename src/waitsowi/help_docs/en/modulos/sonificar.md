@@ -15,9 +15,9 @@ Plays a time-domain waveform as mono audio on the computer's default sound devic
 
 - Volume (0–1): default 0.2; 0 is silence. This is a digital peak fraction, not sound pressure. Start with low system volume.
 - Playback speed (×): default 1.0; from 0.01 to 1000. A factor v multiplies frequencies by v and divides nominal duration by v. Speeding up very slow signals may make them audible.
-- Maximum playback duration: 120 seconds after applying speed. For longer records use Select interval or increase speed. Components outside the audible range do not automatically become audible.
+- Maximum playback duration: 600 seconds (10 minutes) after applying speed. For longer records use Select interval or increase speed. Components outside the audible range do not automatically become audible.
 - Linux requires paplay (Ubuntu/Mint: sudo apt install pulseaudio-utils and a PulseAudio or compatible PipeWire session). Windows uses Windows PowerShell and the default audio system; macOS uses afplay. No new Python libraries are required.
-- Playback is asynchronous: the editor remains available while audio plays. Stop audio interrupts playback; running Sonify again replaces the previous sound. Only one playback is active at a time.
+- Audio preparation is synchronous: long records can consume more memory and temporarily make the interface unresponsive before playback. Playback is asynchronous: the editor remains available while audio plays. Stop audio interrupts playback; running Sonify again replaces the previous sound. Only one playback is active at a time.
 
 ## Example
 

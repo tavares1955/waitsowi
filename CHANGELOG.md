@@ -2,6 +2,61 @@
 
 All notable changes to Waitsowi are documented in this file.
 
+## [0.6.0]
+
+### Added
+
+- Editor Signal1D / Signal1D Editor in Preprocessing, with one input and one output.
+- Interactive bilingual scrolling metadata form, showing all stored metadata and read-only sample count, spacing and applicable time-derived quantities; raw sample values are not displayed.
+- Update validates and closes the dialog, yielding a new Signal1D with identical samples and spacing. Cancel, Escape and window close discard all edits and propagate the original input.
+- Optional metadata-only execution callback, backwards compatible with existing plugin signatures; example diagram, contextual help, translations and automated tests.
+
+### Compatibility
+
+- Existing JSON/HDF5 schemas, dependencies and signal-processing algorithms unchanged. The editor has no persistent parameters; Save HDF5 can persist resulting metadata without automatically rewriting the source.
+
+### Validation
+- All 139 scientific regression tests passed on Linux.
+- All 57 bilingual help topics validated successfully.
+- Signal1D metadata editor tests passed.
+- HDF5 and WFDB compatibility tests passed.
+- Sonification and wavelet memory management tests passed.
+- Application self-test passed.
+- Dependency and version consistency checks passed.
+
+
+## [0.5.4] — local development, not published
+
+### Changed
+
+- Increased the maximum uncompressed complex128 CWT matrix size from 512 MiB to 2 GiB; CWT calculation and Signal2D HDF5 reading and writing share one hard cap.
+- Added native OS RAM queries and estimates for CWT, inverse, power, scalogram and Signal2D HDF5 operations, with a 25% margin plus 64 MiB. Existing matrices are not counted twice in incremental workspace estimates. The cap remains active if memory information is unavailable.
+- Added Portuguese/English memory diagnostics (sample and scale counts, matrix size, estimated additional RAM and available RAM), MemoryError handling, and cleanup of partially built scalogram windows.
+- Preserved numerical algorithms, complex128 precision, synchronous execution and JSON/HDF5 schemas. Previous versions may reject HDF5 matrices above the old limit. No new dependencies or changes to dependency pins.
+
+### Validation
+
+- Nine new tests passed, including exact limit arithmetic, simulated insufficient RAM and allocation failures, bilingual messages, graph recovery, mocked Windows/macOS queries and numerical reconstruction. One HDF5-specific test was skipped (h5py unavailable).
+- A real 2 GiB CWT (2048 scales, 65,536 samples) and inverse passed in the Linux test environment; maximum absolute reconstruction error 3.56e-15 or less.
+- Full scientific suite: 96 entries, 89 passed, 1 skipped and the same 6 dependency errors (h5py/wfdb) observed with the supplied 0.5.3 base.
+- Version consistency, offline lock check, all 56 bilingual help topics and source syntax passed. Actual HDF5 round trips, GUI rendering, packaged builds and native Windows/macOS memory queries require local validation.
+
+## [0.5.3] — local development, not published
+
+### Changed
+
+- Increased the Sonify (Sonificar) maximum output duration from 120 to 600 seconds (10 minutes), after applying playback speed.
+- Retained mono 44.1 kHz PCM16 conversion, asynchronous playback, Stop audio, existing speed and volume settings, and unchanged JSON/HDF5 schemas.
+- Updated Portuguese and English messages, contextual help and technical documentation; documented the memory requirement and synchronous audio preparation.
+- No new dependencies or changes to the locked dependency versions.
+
+### Validation
+
+- All 10 Sonify tests passed, including the 599/600/601-second boundaries and generation of a real 600-second mono WAV (52,920,044 bytes) from a 1200-second signal at 2x speed.
+- Scientific regression suite: 86 entries, 80 passed; the same six missing-dependency errors (h5py and wfdb) as the supplied 0.5.2 base.
+- All 56 help topics in both languages, source compilation, version consistency and the offline lock check passed.
+- Real audio-device playback, interactive GUI and lower-memory hardware performance must be tested locally. No GitHub changes or packaged builds.
+
 ## [0.5.2]
 
 ### Added

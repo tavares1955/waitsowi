@@ -31,3 +31,7 @@ Open exemplos/ruido.json. Run the sinusoid and Pink noise (RMS 0.3 V, seed 42). 
 ## Signal sonification
 
 Open exemplos/sonificar.json and execute the 440 Hz source. Set speed to 2 to hear 880 Hz; use Stop audio to interrupt playback. See the [module help](modulos/sonificar.md).
+
+## Signal1D Editor
+
+Open exemplos/editor_signal1d.json, click the generator and edit identification or physical unit. Update sends the signal to the viewer; cancel keeps original metadata.

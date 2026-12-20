@@ -17,6 +17,8 @@ Initial values (adjust for the experiment):
 - Minimum frequency (Hz): 0.0
 - Maximum frequency (Hz; 0 = automatic): 0.0
 
+Power extraction checks required additional memory before processing the existing matrix and reports allocation failures. Reduce scales or duration, or free memory, if needed.
+
 ## Example
 
 Use a known recording or synthetic signal and check the result in the viewer.

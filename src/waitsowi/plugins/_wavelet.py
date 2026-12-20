@@ -6,6 +6,7 @@ import numpy as np
 from signal1d import Signal1D
 from signal2d import Signal2D
 from i18n import LocalizedError
+from plugins._memory import allocation_guard, check_workspace, matrix_bytes
 
 
 def pesos(a: np.ndarray) -> np.ndarray:
@@ -21,6 +22,7 @@ def resposta(a: float, f: np.ndarray, b: float, c: float) -> np.ndarray:
     return h
 
 
+@allocation_guard
 def cwt(s: Signal1D, fmin: float, fmax: float, n: int, b: float, c: float) -> Signal2D:
     if not isinstance(s, Signal1D) or s.dominio != 'tempo' or s.numero_amostras < 2:
         raise LocalizedError('Operação exige Signal1D temporal não vazio.')
@@ -28,8 +30,7 @@ def cwt(s: Signal1D, fmin: float, fmax: float, n: int, b: float, c: float) -> Si
         or not 2<=n<=2048 or min(b,c)<=0 or s.inclinacao==0):
         raise LocalizedError('Parâmetros CWT inválidos.')
     N=s.numero_amostras
-    if N*n*16 > 512*1024**2:
-        raise LocalizedError('Matriz CWT excede 512 MiB; reduza escalas ou duração.')
+    check_workspace(N, n, matrix_bytes(N,n) + 192*N + 128*n)
     x=s.valores_calibrados
     if not np.isfinite(x).all():
         raise LocalizedError('O sinal calibrado contém valores não finitos.')
@@ -44,8 +45,11 @@ def cwt(s: Signal1D, fmin: float, fmax: float, n: int, b: float, c: float) -> Si
     return Signal2D(w,freqs,a,X*r,replace(s,valores=np.empty(0)),b,c)
 
 
+@allocation_guard
 def inversa(s: Signal2D) -> Signal1D:
-    N=s.numero_amostras; f=np.fft.rfftfreq(N); q=pesos(s.escalas)
+    N=s.numero_amostras
+    check_workspace(N, s.escalas.size, 192*N + 128*s.escalas.size)
+    f=np.fft.rfftfreq(N); q=pesos(s.escalas)
     coverage=np.zeros(f.size); X=np.zeros(f.size,complex)
     for i,a in enumerate(s.escalas):
         h=resposta(a,f,s.b,s.c); coverage+=q[i]*h*h
@@ -55,12 +59,14 @@ def inversa(s: Signal2D) -> Signal1D:
     return replace(s.origem,valores=(x-s.origem.offset)/s.origem.inclinacao)
 
 
+@allocation_guard
 def potencia(s: Signal2D, fmin: float, fmax: float) -> Signal1D:
     if not np.isfinite([fmin,fmax]).all() or fmin<0 or fmax<0 or (fmax and fmax<=fmin):
         raise LocalizedError('Parâmetros CWT inválidos.')
     mask=(s.frequencias>=fmin)&((s.frequencias<=fmax) if fmax else True)
     idx=np.flatnonzero(mask)
     if idx.size<2: raise LocalizedError('Selecione pelo menos duas escalas.')
+    check_workspace(s.numero_amostras, s.escalas.size, 48*s.numero_amostras + 128*s.escalas.size)
     # Quadratura em escala: potência relativa, sem normalização física absoluta.
     p=np.zeros(s.numero_amostras)
     for i,q in zip(idx,pesos(s.escalas[idx])):

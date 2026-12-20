@@ -15,9 +15,9 @@ Reproduz a forma de onda de um sinal temporal como áudio mono no dispositivo de
 
 - Volume (0–1): padrão 0,2; 0 = silêncio. É uma fração do pico digital, não uma medida de pressão sonora. Comece com volume baixo no sistema.
 - Velocidade de reprodução (×): padrão 1,0; de 0,01 a 1000. Um fator v multiplica as frequências por v e divide a duração nominal por v. A velocidade pode tornar audíveis componentes originalmente muito lentas.
-- Duração máxima de 120 segundos após aplicar a velocidade. Para registros maiores, use Seleciona intervalo ou aumente a velocidade. Componentes fora da faixa audível não se tornam audíveis automaticamente.
+- Duração máxima de 600 segundos (10 minutos) após aplicar a velocidade. Para registros maiores, use Seleciona intervalo ou aumente a velocidade. Componentes fora da faixa audível não se tornam audíveis automaticamente.
 - O Linux requer paplay (no Ubuntu/Mint: sudo apt install pulseaudio-utils e uma sessão de áudio PulseAudio ou PipeWire compatível). No Windows, usa Windows PowerShell e o sistema de áudio padrão; no macOS, afplay. Não requer novas bibliotecas Python.
-- A reprodução é assíncrona: o editor permanece disponível enquanto toca. O botão Parar áudio interrompe a reprodução; outra execução de Sonificar substitui o áudio anterior. Há somente uma reprodução por vez.
+- A preparação do áudio é síncrona: registros longos podem consumir mais memória e deixar a interface temporariamente sem resposta antes da reprodução. A reprodução é assíncrona: o editor permanece disponível enquanto toca. O botão Parar áudio interrompe a reprodução; outra execução de Sonificar substitui o áudio anterior. Há somente uma reprodução por vez.
 
 ## Exemplo
 

@@ -16,6 +16,8 @@ Initial values (adjust for the experiment):
 
 - file: (empty)
 
+Signal2D: the complex128 matrix is limited to 2 GiB. Writing checks additional memory and reports allocation failures; atomic saving does not replace the destination on failure.
+
 ## Example
 
 Use a known recording or synthetic signal and check the result in the corresponding output or window.

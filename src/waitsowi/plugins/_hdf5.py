@@ -11,15 +11,19 @@ from signal1d import Signal1D
 from signal2d import Signal2D
 from module_api import Signal
 from i18n import LocalizedError
+from plugins._memory import allocation_guard, check_workspace, matrix_bytes, MIB
 
 FORMAT = 'waitsowi.signal1d'
 VERSION = 1
 UNKNOWN_ACQUISITION_FIELDS = frozenset(('fc_pb', 'fc_pa', 'ganho_amplificador'))
 
 
+@allocation_guard
 def save_signal(path: str | Path, signal: Signal) -> None:
     if not isinstance(signal, (Signal1D, Signal2D)):
         raise LocalizedError('Sinal de entrada ausente ou inválido.')
+    if isinstance(signal, Signal2D):
+        check_workspace(signal.numero_amostras, signal.escalas.size, 32*MIB)
     target = Path(path).expanduser()
     fd, name = tempfile.mkstemp(prefix='.signal-', suffix='.h5', dir=target.parent)
     os.close(fd)
@@ -52,6 +56,7 @@ def _write_1d(f: h5py.Group, signal: Signal1D) -> None:
         if isinstance(value, date):
             value = value.isoformat()
         g.attrs[field.name] = value
+@allocation_guard
 def load_signal(path: str | Path) -> Signal:
     with h5py.File(Path(path).expanduser(), 'r') as f:
         if f.attrs.get('format') == 'waitsowi.signal2d':
@@ -111,11 +116,20 @@ def _read_2d(f: h5py.Group) -> Signal2D:
     try:
         g = f['signal2d']
         d = g['valores']
-        if d.ndim != 2 or d.dtype.kind != 'c' or d.dtype.itemsize != 16 or d.size*16 > 512*1024**2:
+        if not isinstance(d, h5py.Dataset) or d.ndim != 2 or min(d.shape) < 2 or d.dtype.kind != 'c' or d.dtype.itemsize != 16:
             raise ValueError('invalid CWT matrix')
         for name, kind, shape in [('frequencias','f',(d.shape[0],)),('escalas','f',(d.shape[0],)),('residual','c',(d.shape[1]//2+1,))]:
             a=g[name]
-            if a.dtype.kind != kind or a.shape != shape: raise ValueError(name)
+            if not isinstance(a, h5py.Dataset) or a.dtype.kind != kind or a.shape != shape: raise ValueError(name)
+        origin_values = g['origem/signal1d/valores']
+        if not isinstance(origin_values, h5py.Dataset) or origin_values.shape != (0,):
+            raise ValueError('Signal2D origin must contain metadata only')
+        n, samples = d.shape
+        auxiliary = sum(g[name].size * max(g[name].dtype.itemsize, 16)
+                        for name in ('frequencias', 'escalas', 'residual'))
+        check_workspace(samples, n, matrix_bytes(samples,n) + auxiliary + 64*samples + 32*MIB)
         return Signal2D(d[...],g['frequencias'][...],g['escalas'][...],g['residual'][...],_read_1d(g['origem']),float(g.attrs['b']),float(g.attrs['c']),int(g.attrs['versao']),str(g.attrs['metodo']))
+    except LocalizedError:
+        raise
     except (KeyError, TypeError, ValueError) as exc:
         raise LocalizedError('Signal2D HDF5 inválido.') from exc

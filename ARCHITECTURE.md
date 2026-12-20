@@ -1,6 +1,6 @@
 # Waitsowi Architecture
 
-**Software version:** 0.5.2
+**Software version:** 0.6.0
 **Status:**  published release.
 
 Waitsowi is a desktop environment for constructing scientific digital signal processing workflows. It separates the graphical editor, graph execution, plugin contract and persistence. This document describes the inspected implementation, not a promise of a stable API before 1.0.
@@ -103,7 +103,7 @@ When a plugin is absent or a block's saved port or parameter contract no longer 
 
 JSON stores graph topology, positions, connections, port definitions and parameters; it does not store live input buffers or numerical results. HDF5 stores signal arrays and metadata. Both writers use temporary files in the destination directory followed by replacement. Diagram loading constructs and validates a new graph without executing its modules.
 
-The software version (0.5.2), diagram schema (2) and HDF5 schema (1) are independent. Do not change schema identifiers merely for a software release. The schema-1 HDF5 reader supports missing axis metadata and acquisition cutoff/gain attributes (NaN for unknown acquisition values), including nested Signal2D origins; it never rewrites the input file.
+The software version (0.6.0), diagram schema (2) and HDF5 schema (1) are independent. Do not change schema identifiers merely for a software release. The schema-1 HDF5 reader supports missing axis metadata and acquisition cutoff/gain attributes (NaN for unknown acquisition values), including nested Signal2D origins; it never rewrites the input file.
 
 ## 7. Localization and distribution
 
@@ -163,7 +163,7 @@ All insertion surfaces share grouped_plugins. The existing correlation IDs are p
 
 Seven independent, zero-input sources in the Noise category are discovered automatically; the catalog groups and orders them identically in both languages. The private `plugins/_noise.py` helper centralizes validation, seeded NumPy random generation, finite-record Fourier shaping and Signal1D creation. It is not itself a catalog plugin. Colored sources weight FFT amplitudes by k^(-beta/2), remove DC and normalize finite-record RMS; beta = 0, 1, 2, -1, -2, respectively. Impulse noise uses independent Bernoulli event sampling and equiprobable signs. Baseline drift is deterministic, with sinusoidal and linear components. The old `ruido.py` identifier and behavior remain registered but hidden from insertion. No new dependency or schema is required.
 
-## Direct audio output (0.5.2)
+## Direct audio output (0.5.3)
 
 The automatically discovered Sonificar sink accepts one temporal Signal1D and
 has no output port. The private plugins/_audio.py helper validates and converts
@@ -173,5 +173,18 @@ It writes a temporary WAV and launches the platform's default-device player
 process is active; the GUI polls its completion and reports errors, stops it
 on demand and on confirmed exit, and cleans temporary resources. The graph
 remains synchronous during conversion, but playback is asynchronous.
+The duration limit applies to the output after dividing the nominal input
+duration by playback speed: 600 s (26,460,000 samples at 44.1 kHz).
+The complete record is resampled in memory and a temporary WAV of up to
+52,920,044 bytes is written; intermediate arrays use additional memory.
+Long conversions can temporarily block the editor.
 No Python dependency or interchange schema changes are required. Linux
 requires paplay on the host even when using an AppImage.
+
+## Wavelet memory protection (0.5.4)
+
+The internal helper `plugins/_memory.py` centralizes the 2 GiB complex128 coefficient limit and estimates additional RAM requirements. It reads Linux MemAvailable (and finite limits on standard cgroup v2 mounts), Windows GlobalMemoryStatusEx or macOS vm_stat. macOS is a page-based approximation; an unavailable measurement leaves the static cap and exception handling active. A 25% margin plus 64 MiB is added to each operation's estimated additional allocations. CWT includes its new matrix and FFT scratch space; HDF5 reading includes its matrix and auxiliary datasets; saving and operations on an existing Signal2D budget incremental workspace, not a second full matrix. Scalogram rendering budgets row temporaries and the reduced display grid. Estimates do not reserve RAM and cannot guarantee that allocation succeeds. MemoryError is translated to an actionable message, graph buffers are cleared on failure, and a partially built scalogram window is destroyed on rendering exceptions. Execution remains synchronous and numerical algorithms, precision and schemas are unchanged.
+
+## Interactive Signal1D metadata editor (0.6.0)
+
+The automatically discovered `plugins/editor_signal1d.py` is a one-input, one-output Preprocessing block. `Graph.execute` accepts an optional `metadata_editor` callback and passes it to `ModuleBase.execute_with_context`; the default hook delegates to the existing `funcao_executiva` without additional arguments, preserving existing plugins. The Editor supplies a modal GUI callback implemented in `plugins/_signal1d_editor_dialog.py`. `plugins/_signal1d_editor.py` builds metadata-only string snapshots, validates complete edits, and produces a fresh Signal1D with an independent, identical raw sample array and original interval. Cancel returns the incoming signal, allowing the graph to continue. Dialog fields and read-only quantities are not persisted in the workflow. No file is rewritten automatically; Save HDF5 can persist the resulting signal.

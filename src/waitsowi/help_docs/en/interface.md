@@ -15,3 +15,5 @@
 - The Noise category contains seven synthetic signal sources in the library, Modules menu and context insertion menu. Configure and execute like other generators; use Adder to add noise to another signal.
 
 - Sonify is in Input and output. Click the source to play and use Stop audio in the sidebar to interrupt.
+
+- Signal1D Editor is in Preprocessing. Execute a connected source to open metadata; Update confirms and Cancel discards changes.

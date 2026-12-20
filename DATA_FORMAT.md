@@ -1,6 +1,6 @@
 # Waitsowi Data Formats
 
-**Software version:** 0.5.2
+**Software version:** 0.6.0
 **HDF5 schema:** 1  
 **JSON diagram schema:** 2  
 **Status:** published release.
@@ -93,7 +93,7 @@ Here `@` denotes an HDF5 attribute, not a dataset. The metadata table in section
 /signal2d/origem/signal1d/valores   float64 [0]
 ```
 
-The four main datasets use gzip level 4, shuffle and Fletcher32. The CWT reader requires complex128 coefficients and limits their uncompressed matrix size to 512 MiB. Auxiliary dataset kinds and shapes are checked, then converted by Signal2D. This limit is a reader-side check, not a guarantee of successful writing or a total process memory limit.
+The four main datasets use gzip level 4, shuffle and Fletcher32. The CWT calculation and HDF5 reader/writer share a 2 GiB limit (2,147,483,648 bytes) for the uncompressed complex128 coefficient matrix, including exactly 2 GiB. Auxiliary dataset kinds and shapes are checked, then converted by Signal2D; the origin contains metadata only. RAM preflight estimates additional allocations before reading/writing and allocation errors are localized. The matrix limit is not a total process memory limit; compressed file size does not determine memory needs. The schema is unchanged; earlier versions with the 512 MiB reader cap may reject larger files.
 
 ### Reading a file from Python
 
@@ -199,12 +199,17 @@ Join returns N = N1 + N2 float64 calibrated samples: first the calibrated values
 
 All seven Noise sources return ordinary temporal Signal1D records with N = floor(sample rate × duration) float64 samples, zero axis origin, interval 1/fs, axis unit s, user-configured value unit and identity calibration. Synthetic acquisition cutoffs are unknown (NaN). Colored sources normalize the realized record to the requested RMS and remove DC. Impulse amplitude specifies the magnitude of one-sample events; baseline drift amplitude specifies the sinusoidal peak. JSON schema 2 preserves generator parameters, including the seed. HDF5 schema 1 stores the generated samples and normal metadata; it does not separately store the entire generating diagram or seed. Retain the JSON for provenance and use a fixed seed to regenerate random records.
 
-## Sonification (0.5.2)
+## Sonification (0.5.3)
 
 Sonificar consumes a calibrated Signal1D in the temporal domain with axis
 unit s. Its transient mono PCM16 WAV is a playback representation only:
 DC removal, Fourier resampling, peak normalization, volume and edge fades
 are applied without mutating input data or its metadata. Playback duration
-is approximately N * intervalo / velocidade_audio. The diagram records the
+is approximately N * intervalo / velocidade_audio, limited to 600 s (10
+minutes) before conversion to PCM16 at 44.1 kHz. The diagram records the
 volume and speed parameters; neither HDF5 schema 1 nor diagram schema 2 is
 changed. Audio normalization does not retain absolute physical amplitudes.
+
+## Interactive Signal1D metadata edits (0.6.0)
+
+The Editor Signal1D exposes every dataclass field other than `valores` and `intervalo` for editing, including the metadata `versao` (not the HDF5 root format version). Count, spacing and applicable temporal sample rate/Nyquist/duration are read-only; no sample vectors are exposed. Integers must be positive; dates accept YYYY-MM-DD or DD/MM/YYYY; numeric fields must be finite except NaN for unknown acquisition cutoffs and amplifier gain; cutoffs cannot be negative, and no cutoff swapping is performed. Changing slope or offset changes subsequent calibrated values, without changing raw samples. Changing domain or axis unit does not resample, convert axes or update numerical spacing; empty axis units are inferred as in the Signal1D constructor. Cancel does not change metadata and propagates input. A JSON diagram stores the editor block but no per-execution metadata changes. A downstream HDF5 writer can persist the modified signal with existing schema 1; no change to either data schema.

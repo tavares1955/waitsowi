@@ -14,6 +14,8 @@ Abra a configuração com duplo clique. Confira os parâmetros e unidades antes 
 
 Não há parâmetros configuráveis.
 
+A visualização verifica a memória adicional para o escalograma reduzido e informa falhas de alocação. Reduza escalas ou duração, ou libere memória, se necessário.
+
 ## Exemplo
 
 Use um registro ou sinal sintético conhecido e confira o resultado na saída ou janela correspondente.
